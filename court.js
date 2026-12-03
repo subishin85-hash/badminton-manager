@@ -32,6 +32,88 @@ let activeCourts = JSON.parse(localStorage.getItem(COURT_ACTIVE_KEY)) || {
     4: true
 };
 
+// Each court entry has its own identity, including copies of the same person.
+function newPlayerId() {
+    return crypto.randomUUID();
+}
+
+function ensurePlayerIds() {
+    const used = new Set();
+    players.forEach(player => {
+        if (!player.id || used.has(player.id)) player.id = newPlayerId();
+        used.add(player.id);
+    });
+    players.filter(player => player.isPlaceholder).forEach(player => {
+        if (!player.originalPlayerId) {
+            const original = players.find(candidate =>
+                !candidate.isPlaceholder && candidate.name === player.originalPlayer);
+            if (original) player.originalPlayerId = original.id;
+        }
+    });
+}
+
+function removeWaitingCopy(id) {
+    let player = players.find(candidate => candidate.id === id);
+    if (!player || !player.isPlaceholder || player.assignedTo) return false;
+    if (!confirm(`${player.name} 복사본만 삭제할까요?\n원본 선수, 회원 명단, 경기 수는 유지됩니다.`)) return false;
+    // Recheck after confirmation; never delete a now-assigned entry.
+    player = players.find(candidate => candidate.id === id);
+    if (!player || !player.isPlaceholder || player.assignedTo) return false;
+    saveUndoState();
+    players = players.filter(candidate => candidate.id !== id);
+    selectedPlayers = selectedPlayers.filter(candidate => candidate.id !== id);
+    selectedPlayer = selectedPlayers[selectedPlayers.length - 1] || null;
+    renderAll();
+    return true;
+}
+
+function bindWaitingCopyRemoval(button, player) {
+    if (!player.isPlaceholder) return;
+    let timer = null;
+    let origin = null;
+    let suppressClick = false;
+    const cancel = () => {
+        clearTimeout(timer);
+        timer = null;
+        origin = null;
+    };
+    button.classList.add('removable-waiting-copy');
+    button.title = '길게 누르거나 Delete 키로 이 복사본만 삭제';
+    button.addEventListener('pointerdown', event => {
+        cancel();
+        if (!event.isPrimary || event.button !== 0) return;
+        suppressClick = false;
+        origin = { x: event.clientX, y: event.clientY };
+        timer = setTimeout(() => {
+            cancel();
+            if (!button.isConnected) return;
+            suppressClick = true;
+            removeWaitingCopy(player.id);
+        }, 800);
+    });
+    button.addEventListener('pointermove', event => {
+        if (origin && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 10) cancel();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture', 'blur'].forEach(type =>
+        button.addEventListener(type, cancel));
+    button.addEventListener('contextmenu', event => {
+        event.preventDefault();
+    });
+    button.addEventListener('click', event => {
+        if (!suppressClick) return;
+        suppressClick = false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }, true);
+    button.addEventListener('keydown', event => {
+        if (event.key !== 'Delete' || event.repeat) return;
+        event.preventDefault();
+        event.stopPropagation();
+        cancel();
+        removeWaitingCopy(player.id);
+    });
+}
+
 function saveActiveCourts() {
     localStorage.setItem(COURT_ACTIVE_KEY, JSON.stringify(activeCourts));
 }
@@ -113,6 +195,14 @@ function loadCourtState() {
             }
         });
 
+        // Registration profile changes must survive restoration of an existing court.
+        mergedPlayers.forEach(player => {
+            const name = player.isPlaceholder ? player.originalPlayer : player.name;
+            const profile = currentSelectedPlayers.find(candidate => candidate.name === name);
+            if (profile) for (const field of ['grade', 'gender']) {
+                if (profile[field] !== undefined) player[field] = profile[field];
+            }
+        });
         players = mergedPlayers;
     } catch (error) {
         console.error('코트 상태를 불러오는 중 오류가 발생했습니다.', error);
@@ -123,11 +213,11 @@ let selectedPlayer = null;
 let selectedPlayers = [];
 
 function isPlayerSelected(player) {
-    return selectedPlayers.some(selected => selected.name === player.name);
+    return selectedPlayers.some(selected => selected.id === player.id);
 }
 
 function toggleSelectedPlayer(player) {
-    const selectedIndex = selectedPlayers.findIndex(selected => selected.name === player.name);
+    const selectedIndex = selectedPlayers.findIndex(selected => selected.id === player.id);
 
     if (selectedIndex === -1) {
         selectedPlayers.push(player);
@@ -220,7 +310,7 @@ let assignmentCounter = 0;
 
 function getPlayerDisplayName(player) {
     const gamesPlayed = player.gamesPlayed || 0;
-    return `${player.name} (${gamesPlayed})`;
+    return `${player.name}${player.grade ? ' · ' + player.grade : ''} (${gamesPlayed})`;
 }
 
 function getLowestWaitingGameCount() {
@@ -237,6 +327,7 @@ function createPlayerButton(player) {
     const playerBtn = document.createElement('button');
     playerBtn.type = 'button';
     playerBtn.className = 'court-player-btn';
+    bindWaitingCopyRemoval(playerBtn, player);
     playerBtn.textContent = getPlayerDisplayName(player);
 
     if (isPlayerSelected(player)) {
@@ -292,7 +383,7 @@ function createAssignedPlayerButton(player) {
     playerBtn.addEventListener('click', (event) => {
         event.stopPropagation();
 
-        if (selectedPlayers.length === 1 && selectedPlayer && selectedPlayer.name !== player.name) {
+        if (selectedPlayers.length === 1 && selectedPlayer && selectedPlayer.id !== player.id) {
             const tempAssignedTo = selectedPlayer.assignedTo;
             const tempAssignedOrder = selectedPlayer.assignedOrder;
 
@@ -561,7 +652,7 @@ if (createPlaceholderBtn) {
 
         const placeholderName = `${selectedPlayer.name}(경기중)`;
 
-        const alreadyExists = players.some(player => player.name === placeholderName);
+        const alreadyExists = players.some(player => player.isPlaceholder && player.originalPlayerId === (selectedPlayer.originalPlayerId || selectedPlayer.id));
 
         if (alreadyExists) {
             alert('이미 생성된 경기중 선수가 있습니다.');
@@ -569,6 +660,10 @@ if (createPlaceholderBtn) {
         }
 
         players.push({
+            id: newPlayerId(),
+            originalPlayerId: selectedPlayer.originalPlayerId || selectedPlayer.id,
+            grade: selectedPlayer.grade || '',
+            gender: selectedPlayer.gender || '',
             name: placeholderName,
             isPlaceholder: true,
             originalPlayer: selectedPlayer.name,
@@ -708,35 +803,28 @@ function assignFourPlayersToNextCourt(courtNo, courtPlayers) {
 }
 
 function autoAssignNextGames(onlyEmptyCourts) {
-    saveUndoState();
-
-    if (!onlyEmptyCourts) {
-        clearNextCourtsForAutoAssign();
-    }
-
     const targetCourts = getAutoAssignTargetCourts(onlyEmptyCourts);
-
-    if (targetCourts.length === 0) {
-        alert('자동 배정할 활성 코트가 없습니다.');
+    if (!targetCourts.length) {
+        alert('자동 배정할 활성 빈 코트가 없습니다.');
         return;
     }
-
-    const waitingPlayerList = getAutoAssignWaitingPlayers();
-    const assignableCourtCount = Math.min(targetCourts.length, Math.floor(waitingPlayerList.length / 4));
-
-    if (assignableCourtCount === 0) {
-        alert('자동 배정하려면 대기 선수가 최소 4명 필요합니다.');
+    const isNext = player => player.assignedTo && player.assignedTo.startsWith('nextCourt');
+    const candidates = players.filter(player => !player.assignedTo || (!onlyEmptyCourts && isNext(player)));
+    const reserved = onlyEmptyCourts ? players.filter(isNext).map(BadmintonMatching.personKey) : [];
+    const gradeGap = Number(document.getElementById('matchGradeGap').value);
+    const type = document.getElementById('matchType').value;
+    const groups = BadmintonMatching.plan(candidates, targetCourts.length, {gradeGap, type, reserved});
+    if (!groups.length) {
+        alert('급수·성별 조건에 맞는 선수가 부족합니다. 선수 정보를 확인하거나 조건을 변경해주세요. 기존 배정은 유지됩니다.');
         return;
     }
-
-    for (let i = 0; i < assignableCourtCount; i++) {
-        const courtNo = targetCourts[i];
-        const courtPlayers = waitingPlayerList.slice(i * 4, i * 4 + 4);
-        assignFourPlayersToNextCourt(courtNo, courtPlayers);
-    }
-
+    if (!onlyEmptyCourts && !confirm(`다음 경기 배정을 ${groups.length}개 코트로 다시 구성할까요? 조건에 맞지 않는 선수는 대기로 돌아갑니다.`)) return;
+    saveUndoState();
+    if (!onlyEmptyCourts) clearNextCourtsForAutoAssign();
+    groups.forEach((group, index) => assignFourPlayersToNextCourt(targetCourts[index], group));
     clearSelectedPlayers();
     renderAll();
+    if (groups.length < targetCourts.length) alert(`조건에 맞는 ${groups.length}개 코트만 배정했습니다. 나머지 선수는 대기합니다.`);
 }
 
 if (autoAssignBtn) {
@@ -976,6 +1064,7 @@ if (redoBtn) {
 }
 
 loadCourtState();
+ensurePlayerIds();
 renderAll();
 
 setTimeout(() => {

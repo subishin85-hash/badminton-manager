@@ -4,14 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>선수 등록</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261203-responsive">
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
 </head>
-<body>
+<body class="register-body">
 
 <div class="register-container">
 
     <h1>선수 등록</h1>
+    <p class="registration-help">선수별 급수·성별은 목록에서 수정할 수 있습니다. 미지정 선수는 조건에 맞는 자동 매칭에서 제외됩니다.</p>
 
     <section class="register-box">
         <h2>강호클럽 회원 등록</h2>
@@ -21,6 +22,8 @@
         </div>
         <div class="button-row">
             <input id="memberNameInput" type="text" placeholder="회원 이름 입력">
+            <label class="field-label">급수 <select id="memberGradeInput" aria-label="새 선수 급수"><option value="">미지정</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>초심</option></select></label>
+            <label class="field-label">성별 <select id="memberGenderInput" aria-label="새 선수 성별"><option value="">미지정</option><option>남</option><option>여</option></select></label>
             <button id="addMemberBtn" class="sub-btn" type="button">회원 추가</button>
         </div>
         <div class="list-header-row">
@@ -39,6 +42,8 @@
         <h2>게스트 등록</h2>
         <div class="guest-row">
             <input id="guestNameInput" type="text" placeholder="게스트 이름 입력">
+            <label class="field-label">급수 <select id="guestGradeInput" aria-label="새 선수 급수"><option value="">미지정</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>초심</option></select></label>
+            <label class="field-label">성별 <select id="guestGenderInput" aria-label="새 선수 성별"><option value="">미지정</option><option>남</option><option>여</option></select></label>
             <button id="addGuestBtn" class="sub-btn" type="button">게스트 추가</button>
         </div>
         <div class="list-header-row">
@@ -52,6 +57,7 @@
 
 </div>
 
-<script src="register.js"></script>
+<script src="matching.js?v=20261203"></script>
+<script src="register.js?v=20261203-grades"></script>
 </body>
 </html>

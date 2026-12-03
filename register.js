@@ -24,6 +24,7 @@ function saveMemberList() {
     const members = players
         .filter(player => player.type === 'member')
         .map(player => ({
+            ...player,
             name: player.name,
             type: 'member',
             selected: false
@@ -43,6 +44,7 @@ function loadMemberList() {
         const parsedMembers = JSON.parse(savedMembers);
 
         players = parsedMembers.map(player => ({
+            ...player,
             name: player.name,
             type: 'member',
             selected: false
@@ -72,10 +74,14 @@ function loadSelectedPlayersForEdit() {
 
             if (existingPlayer) {
                 existingPlayer.selected = true;
+                for (const field of ['grade', 'gender']) {
+                    if (existingPlayer[field] === undefined) existingPlayer[field] = savedPlayer[field] || '';
+                }
                 return;
             }
 
             players.push({
+                ...savedPlayer,
                 name: savedPlayer.name,
                 type: savedPlayer.type || 'guest',
                 selected: true
@@ -174,6 +180,39 @@ function makePlayerButton(player, index) {
     return btn;
 }
 
+function makePlayerEntry(player, index) {
+    const entry = document.createElement('div');
+    entry.className = 'player-entry';
+    entry.appendChild(makePlayerButton(player, index));
+    for (const [field, title, values] of [
+        ['grade', '급수', BadmintonMatching.grades], ['gender', '성별', BadmintonMatching.genders]
+    ]) {
+        const label = document.createElement('label');
+        label.className = 'field-label';
+        label.textContent = title + ' ';
+        const select = document.createElement('select');
+        select.setAttribute('aria-label', `${player.name} ${title}`);
+        for (const value of ['', ...values]) {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = value || '미지정';
+            select.appendChild(option);
+        }
+        select.value = player[field] || '';
+        select.addEventListener('change', () => {
+            player[field] = select.value;
+            saveMemberList();
+            // Update only profile fields; never change assignments or game counts.
+            const saved = JSON.parse(localStorage.getItem(SELECTED_PLAYERS_KEY) || '[]');
+            saved.forEach(p => { if (!p.isPlaceholder && p.name === player.name) p[field] = select.value; });
+            localStorage.setItem(SELECTED_PLAYERS_KEY, JSON.stringify(saved));
+        });
+        label.appendChild(select);
+        entry.appendChild(label);
+    }
+    return entry;
+}
+
 function renderPlayers() {
     memberList.innerHTML = '';
     guestList.innerHTML = '';
@@ -185,7 +224,7 @@ function renderPlayers() {
             return;
         }
 
-        const item = makePlayerButton(player, index);
+        const item = makePlayerEntry(player, index);
 
         if (player.type === 'guest') {
             guestList.appendChild(item);
@@ -214,6 +253,8 @@ function addPlayerFromInput(input, type) {
 
     players.push({
         name: name,
+        grade: document.getElementById(`${type}GradeInput`).value,
+        gender: document.getElementById(`${type}GenderInput`).value,
         type: type,
         selected: false
     });
@@ -270,8 +311,13 @@ completeBtn.addEventListener('click', () => {
     selectedPlayers.forEach((selectedPlayer) => {
         const existingPlayer = mergedPlayers.find(player => player.name === selectedPlayer.name);
 
-        if (!existingPlayer) {
+        if (existingPlayer) {
+            existingPlayer.grade = selectedPlayer.grade || '';
+            existingPlayer.gender = selectedPlayer.gender || '';
+        } else {
             mergedPlayers.push({
+                grade: selectedPlayer.grade || '',
+                gender: selectedPlayer.gender || '',
                 name: selectedPlayer.name,
                 type: selectedPlayer.type,
                 selected: true,
