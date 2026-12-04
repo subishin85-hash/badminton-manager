@@ -1,27 +1,21 @@
-
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>강호 배드민턴 매칭 프로그램</title>
-
-    <link rel="stylesheet" href="style.css?v=20261203-responsive">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>배드민턴 클럽</title>
+<link rel="stylesheet" href="style.css?v=20261203-clubs">
+<script src="club.js?v=20261203-clubs"></script><script src="state-tools.js?v=20261203-clubs"></script>
 </head>
-<body>
-
-    <div class="container">
-
-        <h1>강호 배드민턴 매칭 프로그램</h1>
-
-        <button id="registerBtn">
-            선수 등록
-        </button>
-
-    </div>
-
-    <script src="app.js"></script>
-
-</body>
-</html>
+<body class="home-body">
+<main class="home-container">
+<h1 id="clubTitle">배드민턴 클럽</h1>
+<p id="homeStatus" role="status">클럽 연결 중…</p>
+<nav class="home-links"><a id="spectatorLink">실시간 경기 관람</a><a id="registerLink" hidden>선수 등록</a><a id="courtLink" hidden>코트 관리</a></nav>
+<section class="home-card"><h2>클럽 선택</h2><form id="switchClubForm"><label for="clubCode">클럽 코드</label><input id="clubCode" placeholder="예: gangho" pattern="[a-z0-9][a-z0-9-]{1,39}" required><button>이 클럽으로 이동</button></form><p>각 클럽의 링크를 공유하면 해당 클럽 경기만 표시됩니다.</p></section>
+<section class="home-card" id="loginPanel"><h2>관리자 로그인</h2><button id="googleLoginBtn" type="button">Google 계정으로 로그인</button><p>관람에는 로그인이 필요하지 않습니다. 관리자 계정은 클럽 운영자가 지정합니다.</p></section>
+<section class="home-card" id="accountPanel" hidden><h2>로그인 계정</h2><p id="accountInfo"></p><p id="accountUid"></p><button id="logoutBtn">로그아웃</button></section>
+<section class="home-card" id="adminPanel" hidden><h2>클럽 관리</h2><form id="renameForm"><label for="clubNameInput">클럽 이름</label><input id="clubNameInput" maxlength="40" required><button>이름 저장</button></form><label for="shareUrl">회원에게 공유할 관람 주소</label><input id="shareUrl" readonly><button id="backupBtn">이 기기 데이터 백업</button><button id="importMembersBtn" hidden>이 기기의 기존 강호클럽 회원 가져오기</button></section>
+<section class="home-card" id="initializePanel" hidden><h2>첫 경기 데이터 설정</h2><p>서버에 새 클럽 경기 기록이 없습니다. 기존 데이터는 삭제하지 않고 새 저장 위치로 복사합니다.</p><button id="importLocalBtn">현재 기기 데이터로 시작</button><button id="importLegacyBtn" hidden>기존 강호클럽 실시간 데이터 가져오기</button></section>
+<section class="home-card" id="createPanel" hidden><h2>다른 클럽 만들기</h2><form id="createClubForm"><label for="newClubCode">새 클럽 코드 (영문 소문자·숫자·하이픈 2~40자)</label><input id="newClubCode" pattern="[a-z0-9][a-z0-9-]{1,39}" required><label for="newClubName">클럽 이름</label><input id="newClubName" maxlength="40" required><button>클럽 만들기</button></form><p>만든 계정이 해당 클럽의 관리자가 됩니다.</p></section>
+</main><script type="module" src="app.js?v=20261203-google"></script>
+</body></html>

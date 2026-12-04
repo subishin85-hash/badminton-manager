@@ -1,92 +1,66 @@
-
-
-const updatedAtEl = document.getElementById('viewUpdatedAt');
-const currentGamesEl = document.getElementById('viewCurrentGames');
-const nextGamesEl = document.getElementById('viewNextGames');
-const waitingPlayersEl = document.getElementById('viewWaitingPlayers');
-const restPlayersEl = document.getElementById('viewRestPlayers');
-
-function playerName(player) {
-    return player.name || player.playerName || '이름없음';
+import api from './firebase.js?v=20261203-google';
+const club=window.badmintonClub, storage=club.storage, $=id=>document.getElementById(id);
+const updatedAtEl=$('viewUpdatedAt'), selector=$('personalPlayer'), enabled=$('personalAlertsEnabled');
+let selectedId=storage.getItem('personalPlayer') || '', previousState=null, currentState=null;
+enabled.checked=storage.getItem('personalAlertsEnabled')==='true';
+$('viewHomeLink').href=club.url('index.html');
+function playerName(player){return player.name || '이름없음';}
+function renderPlayerList(container,players){
+    container.replaceChildren();if(!players.length){container.textContent='없음';return;}
+    players.forEach(player=>{const div=document.createElement('div');div.textContent=playerName(player);container.append(div);});
 }
-
-function renderPlayerList(container, players) {
-    container.innerHTML = '';
-
-    if (!players.length) {
-        container.textContent = '없음';
-        return;
-    }
-
-    players.forEach((player) => {
-        const div = document.createElement('div');
-        div.textContent = playerName(player);
-        container.appendChild(div);
-    });
-}
-
-function getPlayersInArea(players, areaPrefix) {
-    return players.filter(player =>
-        player.assignedTo && player.assignedTo.startsWith(areaPrefix)
-    );
-}
-
-function renderCourts(container, players, prefix) {
-    container.innerHTML = '';
-
-    for (let courtNo = 1; courtNo <= 4; courtNo++) {
-        const court = document.createElement('div');
-
-        const teamA = players.filter(p => p.assignedTo === `${prefix}${courtNo}A`);
-        const teamB = players.filter(p => p.assignedTo === `${prefix}${courtNo}B`);
-
-        court.innerHTML = `
-            <h3>${courtNo}코트</h3>
-            <div>${teamA.map(playerName).join(', ') || '-'}</div>
-            <div>VS</div>
-            <div>${teamB.map(playerName).join(', ') || '-'}</div>
-        `;
-
-        container.appendChild(court);
-    }
-}
-
-function renderState(state) {
-    const players = state.players || [];
-
-    renderCourts(currentGamesEl, players, 'currentCourt');
-    renderCourts(nextGamesEl, players, 'nextCourt');
-
-    renderPlayerList(
-        waitingPlayersEl,
-        players.filter(player => !player.assignedTo)
-    );
-
-    renderPlayerList(
-        restPlayersEl,
-        getPlayersInArea(players, 'rest')
-    );
-
-    updatedAtEl.textContent = '실시간 연결 중';
-}
-
-function startWatching() {
-    const waitForFirebase = setInterval(() => {
-        if (!window.ganghoFirebase) {
-            return;
+function renderCourts(container,state,prefix){
+    container.replaceChildren();
+    for(let courtNo=1;courtNo<=4;courtNo++){
+        const court=document.createElement('div'),title=document.createElement('h3');
+        const active=state.activeCourts?.[courtNo]!==false;
+        title.textContent=`${courtNo}코트${active?'':' · 비활성'}`;court.append(title);
+        for(const team of ['A','B']){
+            if(team==='B'){const vs=document.createElement('div');vs.textContent='VS';court.append(vs);}
+            const list=state.players.filter(p=>p.assignedTo===`${prefix}${courtNo}${team}`).sort((a,b)=>(a.assignedOrder||0)-(b.assignedOrder||0));
+            const row=document.createElement('div');row.textContent=list.map(playerName).join(', ') || '-';court.append(row);
         }
-
-        clearInterval(waitForFirebase);
-
-        window.ganghoFirebase.watchMatchStateFromFirebase((state) => {
-            if (!state) {
-                updatedAtEl.textContent = '데이터 없음';
-                return;
-            }
-
-            renderState(state);
-        });
-    }, 300);
+        container.append(court);
+    }
 }
-
-startWatching();
+function renderPersonal(state){
+    const identities=new Map();
+    state.players.forEach(p=>{const id=BadmintonState.personId(p);if(id && (!identities.has(id)||!p.isPlaceholder))identities.set(id,p);});
+    selector.replaceChildren(new Option('선수를 선택하세요',''));
+    for(const [id,p] of [...identities].sort((a,b)=>playerName(a[1]).localeCompare(playerName(b[1]),'ko'))){
+        const name=p.isPlaceholder?p.originalPlayer:p.name;selector.add(new Option(name || '이름없음',id));
+    }
+    if(selectedId && !identities.has(selectedId))selector.add(new Option('선택한 선수 (현재 명단에 없음)',selectedId));
+    selector.value=selectedId;
+    const areas=BadmintonState.assignment(state,selectedId).split('|').filter(Boolean);
+    const descriptions=areas.map(area=>{
+        const match=area.match(/^(current|next)Court(\d+)[AB]$/);
+        return match?`${match[2]}번 코트 ${match[1]==='current'?'경기 중':'다음 경기'}`:area==='rest'?'휴식':area;
+    });
+    $('personalAssignment').textContent=!selectedId?'선수를 선택하면 내 경기 위치가 표시됩니다.':!identities.has(selectedId)?'선택한 선수가 현재 참가 명단에 없습니다.':descriptions.join(' / ') || '대기 중';
+}
+function banner(messages){
+    if(!messages.length)return;
+    $('personalAlertText').textContent=messages.join(' ');$('personalAlertBanner').hidden=false;
+}
+selector.onchange=()=>{selectedId=selector.value;storage.setItem('personalPlayer',selectedId);previousState=currentState;$('personalAlertBanner').hidden=true;if(currentState)renderPersonal(currentState);};
+enabled.onchange=()=>{storage.setItem('personalAlertsEnabled',String(enabled.checked));previousState=currentState;if(!enabled.checked)$('personalAlertBanner').hidden=true;};
+$('dismissPersonalAlert').onclick=()=>{$('personalAlertBanner').hidden=true;};
+window.addEventListener('offline',()=>{previousState=null;updatedAtEl.textContent='연결이 끊겼습니다. 마지막 수신 화면입니다.';});
+window.addEventListener('online',()=>{previousState=null;updatedAtEl.textContent='다시 연결하는 중…';});
+api.getClubMetadata().then(metadata=>{if(metadata){$('spectatorTitle').textContent=metadata.name+' 경기 현황';document.title=metadata.name+' 경기 현황';}}).catch(()=>{});
+const unsubscribe=api.watchMatchStateFromFirebase((state,metadata={})=>{
+    if(!state){previousState=null;currentState=null;renderPersonal({players:[]});$('personalAlertBanner').hidden=true;updatedAtEl.textContent='아직 공개된 경기 데이터가 없습니다.';for(const id of ['viewCurrentGames','viewNextGames','viewWaitingPlayers','viewRestPlayers'])$(id).replaceChildren();return;}
+    state={...state,players:Array.isArray(state.players)?state.players:[]};
+    renderCourts($('viewCurrentGames'),state,'currentCourt');renderCourts($('viewNextGames'),state,'nextCourt');
+    renderPlayerList($('viewWaitingPlayers'),state.players.filter(p=>!p.assignedTo));
+    renderPlayerList($('viewRestPlayers'),state.players.filter(p=>p.assignedTo==='rest'));
+    renderPersonal(state);currentState=state;
+    if(metadata.fromCache){previousState=null;updatedAtEl.textContent='서버 연결 확인 중 · 마지막 수신 화면';return;}
+    if(enabled.checked)banner(BadmintonState.personalAlerts(previousState,state,selectedId));
+    previousState=state;
+    const saved=state.savedAt?new Date(state.savedAt):null;
+    updatedAtEl.textContent='실시간 연결 중'+(saved&&!Number.isNaN(saved.valueOf())?` · ${saved.toLocaleTimeString('ko-KR')}`:'');
+},error=>{console.error(error);previousState=null;updatedAtEl.textContent='경기 정보를 불러오지 못했습니다. 연결과 클럽 주소를 확인하고 새로고침해주세요.';});
+window.addEventListener('pagehide',()=>unsubscribe(),{once:true});
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});

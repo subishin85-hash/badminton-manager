@@ -1,3 +1,4 @@
+const clubStorage = window.badmintonClub.storage;
 const memberInput = document.getElementById('memberNameInput');
 const guestInput = document.getElementById('guestNameInput');
 const addMemberBtn = document.getElementById('addMemberBtn');
@@ -30,11 +31,12 @@ function saveMemberList() {
             selected: false
         }));
 
-    localStorage.setItem(MEMBER_STORAGE_KEY, JSON.stringify(members));
+    clubStorage.setItem(MEMBER_STORAGE_KEY, JSON.stringify(members));
+    window.ganghoFirebase.saveMembers(members).catch(error => console.error('회원 명단 저장 실패', error));
 }
 
 function loadMemberList() {
-    const savedMembers = localStorage.getItem(MEMBER_STORAGE_KEY);
+    const savedMembers = clubStorage.getItem(MEMBER_STORAGE_KEY);
 
     if (!savedMembers) {
         return;
@@ -56,7 +58,7 @@ function loadMemberList() {
 }
 
 function loadSelectedPlayersForEdit() {
-    const savedSelectedPlayers = localStorage.getItem(SELECTED_PLAYERS_KEY);
+    const savedSelectedPlayers = clubStorage.getItem(SELECTED_PLAYERS_KEY);
 
     if (!savedSelectedPlayers) {
         return;
@@ -93,7 +95,7 @@ function loadSelectedPlayersForEdit() {
 }
 
 function removePlayerFromSelectedPlayers(name) {
-    const savedSelectedPlayers = localStorage.getItem(SELECTED_PLAYERS_KEY);
+    const savedSelectedPlayers = clubStorage.getItem(SELECTED_PLAYERS_KEY);
 
     if (!savedSelectedPlayers) {
         return;
@@ -102,7 +104,7 @@ function removePlayerFromSelectedPlayers(name) {
     try {
         const selectedPlayers = JSON.parse(savedSelectedPlayers);
         const filteredPlayers = selectedPlayers.filter(player => player.name !== name);
-        localStorage.setItem(SELECTED_PLAYERS_KEY, JSON.stringify(filteredPlayers));
+        clubStorage.setItem(SELECTED_PLAYERS_KEY, JSON.stringify(filteredPlayers));
     } catch (error) {
         console.error('참가자 명단에서 선수를 삭제하는 중 오류가 발생했습니다.', error);
     }
@@ -203,9 +205,9 @@ function makePlayerEntry(player, index) {
             player[field] = select.value;
             saveMemberList();
             // Update only profile fields; never change assignments or game counts.
-            const saved = JSON.parse(localStorage.getItem(SELECTED_PLAYERS_KEY) || '[]');
+            const saved = JSON.parse(clubStorage.getItem(SELECTED_PLAYERS_KEY) || '[]');
             saved.forEach(p => { if (!p.isPlaceholder && p.name === player.name) p[field] = select.value; });
-            localStorage.setItem(SELECTED_PLAYERS_KEY, JSON.stringify(saved));
+            clubStorage.setItem(SELECTED_PLAYERS_KEY, JSON.stringify(saved));
         });
         label.appendChild(select);
         entry.appendChild(label);
@@ -288,7 +290,7 @@ guestInput.addEventListener('keydown', (event) => {
     }
 });
 
-completeBtn.addEventListener('click', () => {
+completeBtn.addEventListener('click', async () => {
     const selectedPlayers = players.filter(player => player.selected);
 
     if (selectedPlayers.length === 0) {
@@ -296,7 +298,7 @@ completeBtn.addEventListener('click', () => {
         return;
     }
 
-    const savedSelectedPlayers = localStorage.getItem(SELECTED_PLAYERS_KEY);
+    const savedSelectedPlayers = clubStorage.getItem(SELECTED_PLAYERS_KEY);
     let mergedPlayers = [];
 
     if (savedSelectedPlayers) {
@@ -328,8 +330,16 @@ completeBtn.addEventListener('click', () => {
         }
     });
 
-    localStorage.setItem(SELECTED_PLAYERS_KEY, JSON.stringify(mergedPlayers));
-    location.href = 'court.html';
+    clubStorage.setItem(SELECTED_PLAYERS_KEY, JSON.stringify(mergedPlayers));
+    completeBtn.disabled = true;
+    try {
+        await window.ganghoFirebase.saveRegistration();
+        await window.ganghoFirebase.flush();
+        location.href = window.badmintonClub.url('court.html');
+    } catch(error) {
+        alert('참가자 저장을 완료하지 못했습니다. 백업을 받은 뒤 연결·권한을 확인해주세요.');
+        completeBtn.disabled = false;
+    }
 });
 
 function deleteSelectedPlayersByType(type) {

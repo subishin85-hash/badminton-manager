@@ -1,0 +1,45 @@
+(function(root) {
+    const clone = value => JSON.parse(JSON.stringify(value));
+    function mergeParticipants(courtPlayers, selected) {
+        const result = clone(courtPlayers);
+        selected.filter(p=>!p.isPlaceholder).forEach(profile=>{
+            const originals = result.filter(p=>!p.isPlaceholder && (p.id && profile.id ? p.id===profile.id : p.name===profile.name));
+            if (!originals.length) result.push({...profile, assignedTo:null, assignedOrder:null});
+            result.filter(p=>originals.includes(p) || p.isPlaceholder && (
+                p.originalPlayerId && profile.id ? p.originalPlayerId===profile.id : p.originalPlayer===profile.name
+            )).forEach(p=>{
+                for(const field of ['grade','gender']) if(profile[field]!==undefined) p[field]=profile[field];
+            });
+        });
+        return result;
+    }
+    function normalizePlayers(input) {
+        const players=clone(input || []), used=new Set();
+        players.forEach(p=>{if(!p.id || used.has(p.id)) p.id=crypto.randomUUID();used.add(p.id);});
+        players.filter(p=>p.isPlaceholder).forEach(p=>{
+            if(!p.originalPlayerId){const original=players.find(o=>!o.isPlaceholder&&o.name===p.originalPlayer);if(original)p.originalPlayerId=original.id;}
+        });
+        return players;
+    }
+    const personId = p => p.originalPlayerId || p.id;
+    function assignment(state, id) {
+        const matching = (state?.players || []).filter(p=>personId(p)===id);
+        const areas=[...new Set(matching.map(p=>p.assignedTo).filter(Boolean))];
+        return areas.sort().join('|');
+    }
+    function personalAlerts(previous, state, id) {
+        if(!previous || !id) return [];
+        const alerts=[];
+        const before=assignment(previous,id), after=assignment(state,id);
+        if(before!==after){
+            const current=after.match(/currentCourt(\d+)/), next=after.match(/nextCourt(\d+)/);
+            if(current && !before.includes(`currentCourt${current[1]}`)) alerts.push(`${current[1]}번 코트 경기 차례입니다.`);
+            else if(next && !before.includes(`nextCourt${next[1]}`)) alerts.push(`${next[1]}번 코트 다음 경기에 배정되었습니다.`);
+        }
+        if(state.call?.id && state.call.id!==previous.call?.id && state.call.playerIds?.includes(id)) alerts.push(`${state.call.courtNo}번 코트에서 호출했습니다. 입장해주세요.`);
+        return [...new Set(alerts)];
+    }
+    const api={mergeParticipants,normalizePlayers,personId,assignment,personalAlerts};
+    root.BadmintonState=api;
+    if(typeof module!=='undefined')module.exports=api;
+})(globalThis);

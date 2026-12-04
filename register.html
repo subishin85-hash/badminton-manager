@@ -4,18 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>선수 등록</title>
-    <link rel="stylesheet" href="style.css?v=20261203-responsive">
+    <link rel="stylesheet" href="style.css?v=20261203-clubs">
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<script src="club.js?v=20261203-clubs"></script>
+<script src="state-tools.js?v=20261203-clubs"></script>
 </head>
 <body class="register-body">
+<p id="adminGateNotice" role="status">관리자 연결을 준비하고 있습니다. 계속 표시된다면 인터넷 연결을 확인하고 새로고침해주세요.</p>
 
-<div class="register-container">
+<div class="register-container" hidden inert>
 
     <h1>선수 등록</h1>
     <p class="registration-help">선수별 급수·성별은 목록에서 수정할 수 있습니다. 미지정 선수는 조건에 맞는 자동 매칭에서 제외됩니다.</p>
 
     <section class="register-box">
-        <h2>강호클럽 회원 등록</h2>
+        <h2 data-club-title=" 회원 등록">클럽 회원 등록</h2>
         <div style="margin-bottom:20px;">
             <input id="excelFileInput" type="file" accept=".xlsx,.xls" style="display:none;">
             <button id="excelImportBtn" class="sub-btn" type="button">엑셀 불러오기</button>
@@ -58,6 +61,6 @@
 </div>
 
 <script src="matching.js?v=20261203"></script>
-<script src="register.js?v=20261203-grades"></script>
+<script type="module" src="bootstrap.js?v=20261203-clubs"></script>
 </body>
 </html>

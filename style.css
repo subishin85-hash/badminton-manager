@@ -975,3 +975,28 @@ button:focus-visible, select:focus-visible { outline: 3px solid #1565c0; outline
 @media (max-width: 359px) {
     .view-court-list { grid-template-columns: minmax(0,1fr); }
 }
+
+/* Club login, permissions, sharing, and personal spectator alerts. */
+[hidden] { display: none !important; }
+.home-body { display: block; height: auto; min-height: 100vh; padding: 24px 16px; background: #eef3f8; }
+.home-container { width: 100%; max-width: 720px; margin: auto; }
+.home-container h1 { margin: 8px 0 20px; font-size: clamp(26px,5vw,38px); overflow-wrap: anywhere; }
+.home-card { padding: 22px; margin: 18px 0; border-radius: 16px; background: white; }
+.home-card h2 { margin-top: 0; font-size: 22px; }
+.home-card p { line-height: 1.6; overflow-wrap: anywhere; }
+.home-card form { display: grid; gap: 10px; margin-bottom: 16px; }
+.home-card input, .home-card button { width: 100%; min-height: 46px; padding: 10px 12px; border-radius: 8px; border: 1px solid #abb9c6; font-size: 16px; }
+.home-card button { margin-top: 8px; color: white; background: #185d9b; cursor: pointer; }
+.home-links { display: flex; flex-wrap: wrap; gap: 12px; }
+.home-links a, .club-toolbar a, .club-toolbar button { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 14px; border-radius: 8px; border: 1px solid #b9c8d7; background: white; color: #174d7e; text-decoration: none; font-size: 16px; }
+.club-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; background: #eef4fa; overflow-wrap: anywhere; }
+.club-toolbar [role=status] { flex: 1 1 240px; padding: 8px; }
+.sync-error { color: #9e1a20; font-weight: bold; }
+button:disabled { opacity: .6; cursor: wait; }
+.personal-view-section select { display: block; width: 100%; margin: 10px 0; font-size: 16px; }
+.alert-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; line-height: 1.5; }
+.alert-toggle input { width: 22px; height: 22px; flex-shrink: 0; }
+.personal-alert-banner { padding: 16px; margin: 12px 0; background: #fff3c4; border: 2px solid #d59000; border-radius: 12px; }
+.personal-alert-banner p { font-weight: bold; line-height: 1.6; }
+.personal-alert-banner button { min-height: 44px; padding: 8px 14px; border-radius: 8px; border: 1px solid #9e6c00; background: white; }
+.view-alert-note { color: #546475; font-size: 14px; line-height: 1.6; }

@@ -1,3 +1,4 @@
+const clubStorage = window.badmintonClub.storage;
 const waitingPlayers = document.getElementById('waitingPlayers');
 const restPlayers = document.getElementById('restPlayers');
 const assignableAreas = document.querySelectorAll('.assignable-area');
@@ -23,9 +24,9 @@ const selectedCountBox = document.getElementById('selectedCountBox');
 
 const COURT_STATE_KEY = 'ganghoCourtState';
 const COURT_ACTIVE_KEY = 'ganghoActiveCourts';
-const savedPlayers = localStorage.getItem('selectedPlayers');
+const savedPlayers = clubStorage.getItem('selectedPlayers');
 let players = savedPlayers ? JSON.parse(savedPlayers) : [];
-let activeCourts = JSON.parse(localStorage.getItem(COURT_ACTIVE_KEY)) || {
+let activeCourts = JSON.parse(clubStorage.getItem(COURT_ACTIVE_KEY)) || {
     1: true,
     2: true,
     3: true,
@@ -115,7 +116,7 @@ function bindWaitingCopyRemoval(button, player) {
 }
 
 function saveActiveCourts() {
-    localStorage.setItem(COURT_ACTIVE_KEY, JSON.stringify(activeCourts));
+    clubStorage.setItem(COURT_ACTIVE_KEY, JSON.stringify(activeCourts));
 }
 
 function isCourtActive(courtNo) {
@@ -127,7 +128,8 @@ function getCourtNoFromAreaId(areaId) {
     return match ? match[1] : null;
 }
 function saveCourtState() {
-    localStorage.setItem(COURT_STATE_KEY, JSON.stringify(players));
+    clubStorage.setItem(COURT_STATE_KEY, JSON.stringify(players));
+    clubStorage.setItem('selectedPlayers', JSON.stringify(players.filter(player => !player.isPlaceholder)));
 }
 let firebaseSaveTimer = null;
 
@@ -135,6 +137,7 @@ function getMatchStateForFirebase() {
     return {
         players: JSON.parse(JSON.stringify(players)),
         activeCourts: JSON.parse(JSON.stringify(activeCourts)),
+        call: JSON.parse(clubStorage.getItem('lastCourtCall') || 'null'),
         savedAt: new Date().toISOString()
     };
 }
@@ -157,7 +160,7 @@ function saveMatchStateToFirebaseSafely() {
     }, 300);
 }
 function loadCourtState() {
-    const savedCourtState = localStorage.getItem(COURT_STATE_KEY);
+    const savedCourtState = clubStorage.getItem(COURT_STATE_KEY);
 
     if (!savedCourtState) {
         return;
@@ -166,17 +169,6 @@ function loadCourtState() {
     try {
         const savedCourtPlayers = JSON.parse(savedCourtState);
         const currentSelectedPlayers = players;
-        const currentNames = currentSelectedPlayers.map(player => player.name);
-
-        const savedStateMatchesCurrentPlayers = savedCourtPlayers.every(player => {
-            const realName = player.isPlaceholder ? player.originalPlayer : player.name;
-            return currentNames.includes(realName);
-        });
-
-        if (!savedStateMatchesCurrentPlayers) {
-            return;
-        }
-
         const mergedPlayers = [...savedCourtPlayers];
 
         currentSelectedPlayers.forEach((currentPlayer) => {
@@ -679,8 +671,13 @@ if (createPlaceholderBtn) {
 
 
 if (editPlayersBtn) {
-    editPlayersBtn.addEventListener('click', () => {
-        location.href = 'register.html';
+    editPlayersBtn.addEventListener('click', async () => {
+        clearTimeout(firebaseSaveTimer);
+        try {
+            await window.ganghoFirebase.saveMatchStateToFirebase(getMatchStateForFirebase());
+            await window.ganghoFirebase.flush();
+            location.href = window.badmintonClub.url('register.html');
+        } catch (error) { alert('저장을 완료하지 못했습니다. 백업을 받은 뒤 새로고침해주세요.'); }
     });
 }
 
@@ -903,34 +900,29 @@ courtActiveButtons.forEach((button) => {
     });
 });
 if (resetWorkoutBtn) {
-    resetWorkoutBtn.addEventListener('click', () => {
+    resetWorkoutBtn.addEventListener('click', async () => {
         const confirmReset = confirm('새 운동을 시작할까요? 현재 코트 배정과 경기 수가 모두 초기화됩니다.');
 
         if (!confirmReset) {
             return;
         }
 
-        players = players
-            .filter(player => !player.isPlaceholder)
-            .map(player => ({
-                ...player,
-                assignedTo: null,
-                assignedOrder: null,
-                gamesPlayed: 0
-            }));
-
-        clearSelectedPlayers();
-assignmentCounter = 0;
-activeCourts = {
-    1: true,
-    2: true,
-    3: true,
-    4: true
-};
-localStorage.removeItem(COURT_STATE_KEY);
-localStorage.removeItem(COURT_ACTIVE_KEY);
-localStorage.removeItem('selectedPlayers');
-location.href = 'index.html';
+        clearTimeout(firebaseSaveTimer);
+        const previousState = getCurrentState();
+        const previousCall = clubStorage.getItem('lastCourtCall');
+        players = [];
+        activeCourts = {1:true,2:true,3:true,4:true};
+        clearSelectedPlayers(); assignmentCounter=0;
+        clubStorage.setItem('lastCourtCall', 'null');
+        try {
+            await window.ganghoFirebase.saveMatchStateToFirebase(getMatchStateForFirebase());
+            saveCourtState(); saveActiveCourts();
+            location.href = window.badmintonClub.url('register.html');
+        } catch(error) {
+            players=previousState.players;activeCourts=previousState.activeCourts;assignmentCounter=previousState.assignmentCounter;
+            clubStorage.setItem('lastCourtCall', previousCall || 'null');
+            alert('새 운동을 저장하지 못했습니다. 기존 기록을 유지합니다.');
+        }
     });
 }
 
@@ -960,6 +952,11 @@ function speakCourtPlayers(courtNo) {
         .join(' ');
 
     const message = `${playerCallText} ${courtNo}번 코트로 입장해주세요.`;
+    const playerIds = [...new Set(players.filter(player =>
+        player.assignedTo === `currentCourt${courtNo}A` || player.assignedTo === `currentCourt${courtNo}B`
+    ).map(player => player.originalPlayerId || player.id))];
+    clubStorage.setItem('lastCourtCall', JSON.stringify({id:crypto.randomUUID(),courtNo:String(courtNo),playerIds,at:new Date().toISOString()}));
+    saveMatchStateToFirebaseSafely();
 
     if (!window.speechSynthesis) {
         alert(message);
