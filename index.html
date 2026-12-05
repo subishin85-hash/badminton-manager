@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>배드민턴 클럽</title>
-<link rel="stylesheet" href="style.css?v=20261203-clubs">
-<script src="club.js?v=20261203-clubs"></script><script src="state-tools.js?v=20261203-clubs"></script>
+<link rel="stylesheet" href="style.css?v=20261205-qr">
+<script src="vendor/qrcode-generator-1.4.4.js"></script><script src="qr-tools.js?v=20261205-qr"></script>
+<script src="attendance-tools.js?v=20261205-attendance"></script>
+<script src="club.js?v=20261205-attendance"></script><script src="state-tools.js?v=20261205-attendance"></script>
 </head>
 <body class="home-body">
 <main class="home-container">
@@ -15,7 +17,27 @@
 <section class="home-card" id="loginPanel"><h2>관리자 로그인</h2><button id="googleLoginBtn" type="button">Google 계정으로 로그인</button><p>관람에는 로그인이 필요하지 않습니다. 관리자 계정은 클럽 운영자가 지정합니다.</p></section>
 <section class="home-card" id="accountPanel" hidden><h2>로그인 계정</h2><p id="accountInfo"></p><p id="accountUid"></p><button id="logoutBtn">로그아웃</button></section>
 <section class="home-card" id="adminPanel" hidden><h2>클럽 관리</h2><form id="renameForm"><label for="clubNameInput">클럽 이름</label><input id="clubNameInput" maxlength="40" required><button>이름 저장</button></form><label for="shareUrl">회원에게 공유할 관람 주소</label><input id="shareUrl" readonly><button id="backupBtn">이 기기 데이터 백업</button><button id="importMembersBtn" hidden>이 기기의 기존 강호클럽 회원 가져오기</button></section>
+<section class="home-card" id="workoutPanel" hidden>
+<h2>오늘 운동</h2><p id="workoutStatus" role="status">운동 정보 확인 중…</p>
+<p>참석 신청을 닫아도 현재 경기 운영은 계속할 수 있습니다. 새 운동을 열면 이전 경기 상태를 보관하고 오늘 참석 명단을 새로 시작합니다. 회원 정보는 유지됩니다.</p>
+<button id="closeWorkoutBtn" type="button" hidden>참석 신청 닫기</button>
+<button id="reopenWorkoutBtn" type="button" hidden>현재 운동 참석 신청 다시 열기</button>
+<form id="openWorkoutForm"><label for="workoutDate">운동 날짜</label><input id="workoutDate" type="date" required>
+<label for="workoutName">운동 이름</label><input id="workoutName" maxlength="60" required placeholder="예: 토요 정기 운동">
+<button id="openWorkoutBtn">새 운동 열기</button></form>
+<p>아래 참석 신청 QR을 참가자에게 보여주세요. 같은 QR을 다음 운동에도 계속 사용할 수 있습니다.</p></section>
+<section class="home-card" id="joinQrPanel" hidden>
+<div id="qrPoster"><h2 id="qrClubName">클럽 참석 신청</h2><p class="qr-heading">오늘 운동 참석 신청</p>
+<p>휴대폰 카메라로 QR을 찍어주세요.</p><div id="joinQrImage" role="img" aria-label="클럽 참석 신청 QR 코드"></div>
+<p id="qrPrintedUrl" class="qr-address"></p><p>처음에는 정보 입력 · 다음부터는 오늘 참석</p></div>
+<p id="qrPreviewNote" hidden>미리보기입니다. 변경 파일을 실제 사이트에 반영한 뒤 QR을 사용해주세요.</p>
+<div class="qr-actions"><button id="copyJoinUrlBtn" type="button">참석 신청 주소 복사</button><button id="saveJoinQrBtn" type="button">QR 안내 이미지 저장</button><button id="printJoinQrBtn" type="button">QR 안내문 인쇄</button></div>
+<p id="qrStatus" role="status"></p></section>
+<section class="home-card" id="attendancePanel" hidden><h2>참석 신청 확인</h2>
+<label for="joinShareUrl">참가자에게 공유할 고정 신청 주소</label><input id="joinShareUrl" readonly>
+<p>관리자가 직접 등록한 선수와 승인한 신청자는 같은 오늘 참석 명단에 포함됩니다. 기존 선수 연결은 자동 추천 후 관리자가 확인합니다.</p>
+<p id="attendanceStatus" role="status"></p><div id="attendanceRequests"></div></section>
 <section class="home-card" id="initializePanel" hidden><h2>첫 경기 데이터 설정</h2><p>서버에 새 클럽 경기 기록이 없습니다. 기존 데이터는 삭제하지 않고 새 저장 위치로 복사합니다.</p><button id="importLocalBtn">현재 기기 데이터로 시작</button><button id="importLegacyBtn" hidden>기존 강호클럽 실시간 데이터 가져오기</button></section>
 <section class="home-card" id="createPanel" hidden><h2>다른 클럽 만들기</h2><form id="createClubForm"><label for="newClubCode">새 클럽 코드 (영문 소문자·숫자·하이픈 2~40자)</label><input id="newClubCode" pattern="[a-z0-9][a-z0-9-]{1,39}" required><label for="newClubName">클럽 이름</label><input id="newClubName" maxlength="40" required><button>클럽 만들기</button></form><p>만든 계정이 해당 클럽의 관리자가 됩니다.</p></section>
-</main><script type="module" src="app.js?v=20261203-google"></script>
+</main><script type="module" src="app.js?v=20261205-qr"></script>
 </body></html>

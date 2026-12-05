@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>선수 등록</title>
-    <link rel="stylesheet" href="style.css?v=20261203-clubs">
+    <link rel="stylesheet" href="style.css?v=20261205-attendance">
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
-<script src="club.js?v=20261203-clubs"></script>
-<script src="state-tools.js?v=20261203-clubs"></script>
+<script src="club.js?v=20261205-attendance"></script>
+<script src="state-tools.js?v=20261205-attendance"></script>
 </head>
 <body class="register-body">
 <p id="adminGateNotice" role="status">관리자 연결을 준비하고 있습니다. 계속 표시된다면 인터넷 연결을 확인하고 새로고침해주세요.</p>
@@ -15,7 +15,7 @@
 <div class="register-container" hidden inert>
 
     <h1>선수 등록</h1>
-    <p class="registration-help">선수별 급수·성별은 목록에서 수정할 수 있습니다. 미지정 선수는 조건에 맞는 자동 매칭에서 제외됩니다.</p>
+    <p class="registration-help">선수별 나이대·급수·성별은 목록에서 수정할 수 있습니다. 미지정 선수는 조건에 맞는 자동 매칭에서 제외됩니다.</p>
 
     <section class="register-box">
         <h2 data-club-title=" 회원 등록">클럽 회원 등록</h2>
@@ -25,6 +25,7 @@
         </div>
         <div class="button-row">
             <input id="memberNameInput" type="text" placeholder="회원 이름 입력">
+            <label class="field-label">나이대 <select id="memberAgeGroupInput" aria-label="새 회원 나이대"><option value="">미지정</option><option>10대 이하</option><option>20대</option><option>30대</option><option>40대</option><option>50대</option><option>60대</option><option>70대 이상</option></select></label>
             <label class="field-label">급수 <select id="memberGradeInput" aria-label="새 선수 급수"><option value="">미지정</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>초심</option></select></label>
             <label class="field-label">성별 <select id="memberGenderInput" aria-label="새 선수 성별"><option value="">미지정</option><option>남</option><option>여</option></select></label>
             <button id="addMemberBtn" class="sub-btn" type="button">회원 추가</button>
@@ -45,6 +46,7 @@
         <h2>게스트 등록</h2>
         <div class="guest-row">
             <input id="guestNameInput" type="text" placeholder="게스트 이름 입력">
+            <label class="field-label">나이대 <select id="guestAgeGroupInput" aria-label="새 게스트 나이대"><option value="">미지정</option><option>10대 이하</option><option>20대</option><option>30대</option><option>40대</option><option>50대</option><option>60대</option><option>70대 이상</option></select></label>
             <label class="field-label">급수 <select id="guestGradeInput" aria-label="새 선수 급수"><option value="">미지정</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>초심</option></select></label>
             <label class="field-label">성별 <select id="guestGenderInput" aria-label="새 선수 성별"><option value="">미지정</option><option>남</option><option>여</option></select></label>
             <button id="addGuestBtn" class="sub-btn" type="button">게스트 추가</button>
@@ -61,6 +63,6 @@
 </div>
 
 <script src="matching.js?v=20261203"></script>
-<script type="module" src="bootstrap.js?v=20261203-clubs"></script>
+<script type="module" src="bootstrap.js?v=20261205-attendance"></script>
 </body>
 </html>

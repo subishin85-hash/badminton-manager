@@ -1,8 +1,9 @@
-import api from './firebase.js?v=20261203-google';
+import api from './firebase.js?v=20261205-attendance';
+let currentWorkout = null, currentMatch = null, currentMembers=[], stopAttendance=()=>{}, attendanceGeneration=0;
 const club=window.badmintonClub, $=id=>document.getElementById(id);
 $('spectatorLink').href=club.url('view.html');$('registerLink').href=club.url('register.html');$('courtLink').href=club.url('court.html');
 $('clubCode').value=club.id;
-$('shareUrl').value=club.url('view.html');
+$('shareUrl').value=club.url('view.html');$('joinShareUrl').value=BadmintonQr.shareInfo(location.href,club.id).url;
 $('backupBtn').onclick=club.downloadBackup;
 function message(text,error=false){$('homeStatus').textContent=text;$('homeStatus').classList.toggle('sync-error',error);}
 function authError(error) {
@@ -18,6 +19,7 @@ function authError(error) {
 }
 async function action(button,work){button.disabled=true;try{await work();}catch(error){console.error(error);message(error.code?.startsWith('auth/')?authError(error):error.code==='permission-denied'?'클럽 권한 또는 Firebase 보안 규칙을 확인해주세요.':error.message,true);}finally{button.disabled=false;}}
 function showIdentity(user) {
+    if(user?.isAnonymous)user=null;
     $('loginPanel').hidden=!!user;$('accountPanel').hidden=!user;$('createPanel').hidden=!user;
     $('accountInfo').textContent=user?.email || '';$('accountUid').textContent=user?.uid?`계정 UID: ${user.uid}`:'';
 }
@@ -30,15 +32,17 @@ async function refresh(){
         showIdentity(access.user);
         $('importMembersBtn').hidden=!access.admin || club.id!=='gangho';
         $('adminPanel').hidden=!access.admin;$('registerLink').hidden=!access.admin;$('courtLink').hidden=!access.admin;
-        $('initializePanel').hidden=true;
+        $('initializePanel').hidden=true;$('workoutPanel').hidden=true;$('attendancePanel').hidden=true;$('joinQrPanel').hidden=true;stopAttendance();attendanceGeneration++;
         if(access.admin){
-            $('clubNameInput').value=name;
+            $('clubNameInput').value=name;renderJoinQr(name);$('joinQrPanel').hidden=false;
             const data=await api.loadAdminData();
+            currentMatch=data.state;currentMembers=data.members;currentWorkout=await api.getWorkout();renderWorkout();$('workoutPanel').hidden=false;
+            await renderAttendance();
             $('initializePanel').hidden=!!data.state;
             $('importLegacyBtn').hidden=club.id!=='gangho';
             message(data.state?'관리자로 연결되었습니다.':'가져올 경기 데이터를 선택해주세요.');
         }else message(access.user?'로그인되었습니다. 현재 클럽의 관리자 지정이 필요합니다.':access.metadata?'관람은 로그인 없이 이용할 수 있습니다.':'클럽 설정이 아직 없습니다. 관리자가 Firebase 설정을 완료해야 합니다.');
-    }catch(error){console.error(error);for(const id of ['adminPanel','initializePanel','registerLink','courtLink'])$(id).hidden=true;message($('accountPanel').hidden?'클럽에 연결하지 못했습니다. 인터넷 연결과 Firebase 설정을 확인해주세요.':'로그인은 완료됐습니다. 클럽 설정·관리자 권한과 Firebase 보안 규칙을 확인해주세요.',true);}
+    }catch(error){console.error(error);for(const id of ['adminPanel','initializePanel','workoutPanel','attendancePanel','joinQrPanel','registerLink','courtLink'])$(id).hidden=true;message($('accountPanel').hidden?'클럽에 연결하지 못했습니다. 인터넷 연결과 Firebase 설정을 확인해주세요.':'로그인은 완료됐습니다. 클럽 설정·관리자 권한과 Firebase 보안 규칙을 확인해주세요.',true);}
 }
 $('switchClubForm').onsubmit=event=>{event.preventDefault();location.href=club.url('index.html',$('clubCode').value.trim());};
 $('googleLoginBtn').onclick=event=>action(event.currentTarget,async()=>{await api.loginWithGoogle();await refresh();});
@@ -52,3 +56,98 @@ for(const [id,source] of [['importLocalBtn','local'],['importLegacyBtn','legacy'
 });
 window.addEventListener('club-sync-status',event=>{if(event.detail.error)message(event.detail.message,true);});
 await refresh();
+
+function renderWorkout() {
+    const w=currentWorkout;
+    $('workoutStatus').textContent=w?`${w.date} · ${w.name} · ${w.registrationOpen?'참석 신청 중':'참석 신청 마감'}`:'아직 열린 운동이 없습니다. 기존 경기 데이터는 유지되고 있습니다.';
+    $('closeWorkoutBtn').hidden=!w?.registrationOpen;
+    $('reopenWorkoutBtn').hidden=!w || w.registrationOpen;
+    $('openWorkoutBtn').disabled=!!w?.registrationOpen;
+    const now=new Date(), date=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    if(!$('workoutDate').value)$('workoutDate').value=date;
+    if(!$('workoutName').value)$('workoutName').value='정기 운동';
+}
+$('openWorkoutForm').onsubmit=event=>{
+    event.preventDefault();
+    action(event.submitter,async()=>{
+        if(currentWorkout?.registrationOpen)throw new Error('현재 운동의 참석 신청을 먼저 닫아주세요.');
+        const count=(currentMatch?.players || []).filter(p=>!p.isPlaceholder).length;
+        const active=(currentMatch?.players || []).some(p=>p.assignedTo);
+        if(!confirm(`새 운동을 열까요?\n기존 참가자 ${count}명의 경기 상태를 서버에 보관하고 오늘 참석 명단과 경기 횟수를 새로 시작합니다. 회원 정보는 유지됩니다.${active?'\n현재 코트에 배정된 선수가 있습니다. 진행 중인 운동이 끝났는지 확인해주세요.':''}`))return;
+        await api.openWorkout($('workoutName').value,$('workoutDate').value);
+        // Reload before any editor can reuse the previous workout's local cache.
+        location.reload();
+    });
+};
+for(const [id,open] of [['closeWorkoutBtn',false],['reopenWorkoutBtn',true]])$(id).onclick=event=>action(event.currentTarget,async()=>{
+    await api.setWorkoutRegistration(open);await refresh();
+});
+
+async function renderAttendance(){
+    $('attendancePanel').hidden=false;
+    $('attendanceRequests').replaceChildren();
+    if(!currentWorkout){$('attendanceStatus').textContent='운동을 열면 참가자의 참석 신청을 확인할 수 있습니다.';return;}
+    const generation=attendanceGeneration, workoutId=currentWorkout.id;
+    stopAttendance=api.watchAttendance(workoutId,async requests=>{
+        try{
+            const pending=requests.filter(r=>r.status==='pending');
+            const links=await Promise.all(pending.map(r=>api.getParticipantLink(r.uid)));
+            if(generation!==attendanceGeneration)return;
+            $('attendanceRequests').replaceChildren();
+            $('attendanceStatus').textContent=`확인 대기 ${pending.length}명 · 승인 ${requests.filter(r=>r.status==='approved').length}명`;
+            pending.forEach((request,index)=>{
+                const card=document.createElement('section');card.className='attendance-request';
+                const info=document.createElement('p');info.textContent=[request.profile.name,request.profile.ageGroup,request.profile.gender,request.profile.grade+'급'].join(' · ');
+                const select=document.createElement('select');select.setAttribute('aria-label',request.profile.name+' 기존 선수 연결');
+                const add=document.createElement('option');add.value='';add.textContent='새 회원으로 등록';select.append(add);
+                currentMembers.forEach((member,i)=>{const option=document.createElement('option');option.value=member.id || `legacy:${i}`;option.textContent=[member.name,member.ageGroup||'나이 미지정',member.gender||'성별 미지정',member.grade||'급수 미지정'].join(' · ');select.append(option);});
+                const candidates=BadmintonAttendance.candidates(currentMembers,request,links[index]);
+                if(candidates.length===1)select.value=candidates[0].member.id || `legacy:${candidates[0].index}`;
+                const note=document.createElement('p');note.textContent=links[index]?'이 기기에서 이전에 연결한 선수를 확인해주세요.':candidates.length?'같은 이름의 기존 선수를 찾았습니다. 동일인인지 확인해주세요.':'새 회원으로 등록하거나 기존 선수와 직접 연결할 수 있습니다.';
+                const name=document.createElement('input');name.value=request.profile.name;name.maxLength=40;name.setAttribute('aria-label',request.profile.name+' 신규 등록 이름');
+                const label=document.createElement('label');label.className='alert-toggle';
+                const update=document.createElement('input');update.type='checkbox';label.append(update,document.createTextNode('기존 나이대·성별·급수를 신청한 정보로 변경 (미지정 정보는 승인 시 보충)'));
+                const existing=document.createElement('p');
+                const show=()=>{const member=currentMembers.find((m,i)=>(m.id || `legacy:${i}`)===select.value);name.hidden=!!member;label.hidden=!member;existing.textContent=member?'기존 정보: '+[member.name,member.ageGroup||'미지정',member.gender||'미지정',member.grade||'미지정'].join(' · '):'동명이인은 이름에 구분 표시를 추가해주세요.';};
+                select.onchange=show;show();
+                const approve=document.createElement('button');approve.textContent='확인 후 오늘 참석 승인';
+                const reject=document.createElement('button');reject.textContent='신청 거절';
+                approve.onclick=()=>action(approve,async()=>{
+                    if(!confirm(`${request.profile.name}님의 참석을 승인할까요?\n${select.value?'선택한 기존 선수와 연결합니다.':'새 회원으로 등록합니다.'}`))return;
+                    reject.disabled=true;try{await api.reviewAttendance(workoutId,request.uid,{action:'approve',memberKey:select.value,memberFingerprint:JSON.stringify(currentMembers.find((m,i)=>(m.id || `legacy:${i}`)===select.value)),name:name.value,updateProfile:update.checked});await refresh();}finally{reject.disabled=false;}
+                });
+                reject.onclick=()=>action(reject,async()=>{if(!confirm(request.profile.name+'님의 신청을 거절할까요?'))return;approve.disabled=true;try{await api.reviewAttendance(workoutId,request.uid,{action:'reject'});await refresh();}finally{approve.disabled=false;}});
+                card.append(info,note,select,existing,name,label,approve,reject);$('attendanceRequests').append(card);
+            });
+        }catch(error){console.error(error);$('attendanceStatus').textContent='신청 정보를 불러오지 못했습니다. 새로고침해주세요.';}
+    },error=>{console.error(error);$('attendanceStatus').textContent='신청 목록 연결이 끊겼습니다. 새로고침해주세요.';});
+}
+window.addEventListener('pagehide',()=>stopAttendance());
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
+
+function renderJoinQr(name){
+    const info=BadmintonQr.shareInfo(location.href,club.id);
+    $('joinShareUrl').value=info.url;$('qrPrintedUrl').textContent=info.url;
+    $('qrClubName').textContent=name;$('qrPreviewNote').hidden=!info.preview;
+    $('joinQrImage').replaceChildren();$('qrStatus').textContent='같은 QR을 다음 운동에도 계속 사용할 수 있습니다.';
+    try{
+        $('joinQrImage').append(BadmintonQr.qrCanvas(info.url));
+        $('saveJoinQrBtn').disabled=false;$('printJoinQrBtn').disabled=false;
+    }catch(error){$('qrStatus').textContent=error.message;$('saveJoinQrBtn').disabled=true;$('printJoinQrBtn').disabled=true;}
+}
+$('copyJoinUrlBtn').onclick=async()=>{
+    const input=$('joinShareUrl');
+    try{await navigator.clipboard.writeText(input.value);$('qrStatus').textContent='참석 신청 주소를 복사했습니다.';}
+    catch{input.scrollIntoView({block:'center'});input.focus();input.select();$('qrStatus').textContent='주소를 선택했습니다. 복사 메뉴 또는 ⌘C로 복사해주세요.';}
+};
+$('saveJoinQrBtn').onclick=event=>action(event.currentTarget,async()=>{
+    if(document.fonts)await document.fonts.ready;
+    const canvas=BadmintonQr.poster($('qrClubName').textContent,$('joinShareUrl').value);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if(!blob)throw new Error('이미지를 저장하지 못했습니다. QR 안내문 인쇄를 이용해주세요.');
+    const objectUrl=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=objectUrl;a.download=`badminton-${club.id}-attendance-qr.png`;a.click();
+    setTimeout(()=>URL.revokeObjectURL(objectUrl),10000);
+    $('qrStatus').textContent='QR 안내 이미지를 저장했습니다. 참가자에게 보여주거나 공유해주세요.';
+});
+$('printJoinQrBtn').onclick=()=>window.print();

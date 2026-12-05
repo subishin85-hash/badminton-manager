@@ -191,7 +191,7 @@ function loadCourtState() {
         mergedPlayers.forEach(player => {
             const name = player.isPlaceholder ? player.originalPlayer : player.name;
             const profile = currentSelectedPlayers.find(candidate => candidate.name === name);
-            if (profile) for (const field of ['grade', 'gender']) {
+            if (profile) for (const field of ['grade', 'gender', 'ageGroup']) {
                 if (profile[field] !== undefined) player[field] = profile[field];
             }
         });
@@ -654,6 +654,7 @@ if (createPlaceholderBtn) {
         players.push({
             id: newPlayerId(),
             originalPlayerId: selectedPlayer.originalPlayerId || selectedPlayer.id,
+            ageGroup: selectedPlayer.ageGroup || '',
             grade: selectedPlayer.grade || '',
             gender: selectedPlayer.gender || '',
             name: placeholderName,

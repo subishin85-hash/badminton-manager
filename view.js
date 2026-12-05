@@ -1,4 +1,4 @@
-import api from './firebase.js?v=20261203-google';
+import api from './firebase.js?v=20261205-attendance';
 const club=window.badmintonClub, storage=club.storage, $=id=>document.getElementById(id);
 const updatedAtEl=$('viewUpdatedAt'), selector=$('personalPlayer'), enabled=$('personalAlertsEnabled');
 let selectedId=storage.getItem('personalPlayer') || '', previousState=null, currentState=null;

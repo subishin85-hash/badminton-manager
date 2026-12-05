@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오늘 운동 참석 신청</title><link rel="stylesheet" href="style.css?v=20261205-attendance">
+<script src="club.js?v=20261205-attendance"></script><script src="attendance-tools.js?v=20261205-attendance"></script></head>
+<body class="home-body"><main class="home-container">
+<h1 id="joinTitle">오늘 운동 참석 신청</h1><p id="joinStatus" role="status">운동 정보를 확인하고 있습니다.</p>
+<nav class="home-links"><a id="joinViewLink">경기 현황 보기</a><a id="joinHomeLink">클럽 홈</a></nav>
+<section class="home-card"><h2 id="joinWorkout">오늘 운동</h2>
+<p>첫 신청은 관리자가 기존 선수와 연결하거나 새 선수로 등록합니다. 다음번에는 같은 휴대폰·브라우저에서 정보를 확인하고 참석 신청만 누르세요.</p>
+<form id="joinForm" hidden>
+<label for="joinName">이름 (동명이인은 관리자가 구분합니다)</label><input id="joinName" maxlength="40" autocomplete="name" required>
+<label for="joinAge">나이대</label><select id="joinAge" required></select>
+<label for="joinGender">성별</label><select id="joinGender" required><option value="">선택해주세요</option><option>남</option><option>여</option></select>
+<label for="joinGrade">급수</label><select id="joinGrade" required></select>
+<p>입력한 정보는 이 클럽의 참석 확인과 경기 운영에 사용됩니다. 승인 후 이름·성별·급수는 경기 관람 화면에 표시될 수 있습니다. 나이대는 관람 화면에 표시하지 않습니다.</p>
+<label class="alert-toggle"><input id="rememberJoin" type="checkbox" checked>이 기기에 입력 정보 기억하기</label>
+<button id="joinSubmit">오늘 참석 신청</button></form>
+<p id="joinResult" role="status"></p><p id="joinConnection" role="status"></p>
+<button id="joinRetry" type="button" hidden>다시 확인</button>
+<p>공용 기기에서는 개인 정보를 저장하지 않는 것이 좋습니다. 휴대폰을 바꾸거나 브라우저 데이터를 지우면 관리자가 다시 연결해야 합니다.</p>
+<button id="forgetJoinProfile" type="button">이 기기에 기억한 입력 정보 지우기</button>
+</section></main><script type="module" src="join.js?v=20261205-attendance"></script></body></html>

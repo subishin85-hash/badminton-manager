@@ -76,7 +76,7 @@ function loadSelectedPlayersForEdit() {
 
             if (existingPlayer) {
                 existingPlayer.selected = true;
-                for (const field of ['grade', 'gender']) {
+                for (const field of ['grade', 'gender', 'ageGroup']) {
                     if (existingPlayer[field] === undefined) existingPlayer[field] = savedPlayer[field] || '';
                 }
                 return;
@@ -187,6 +187,7 @@ function makePlayerEntry(player, index) {
     entry.className = 'player-entry';
     entry.appendChild(makePlayerButton(player, index));
     for (const [field, title, values] of [
+        ['ageGroup', '나이대', ['10대 이하','20대','30대','40대','50대','60대','70대 이상']],
         ['grade', '급수', BadmintonMatching.grades], ['gender', '성별', BadmintonMatching.genders]
     ]) {
         const label = document.createElement('label');
@@ -255,6 +256,7 @@ function addPlayerFromInput(input, type) {
 
     players.push({
         name: name,
+        ageGroup: document.getElementById(`${type}AgeGroupInput`).value,
         grade: document.getElementById(`${type}GradeInput`).value,
         gender: document.getElementById(`${type}GenderInput`).value,
         type: type,
@@ -314,10 +316,12 @@ completeBtn.addEventListener('click', async () => {
         const existingPlayer = mergedPlayers.find(player => player.name === selectedPlayer.name);
 
         if (existingPlayer) {
+            existingPlayer.ageGroup = selectedPlayer.ageGroup || '';
             existingPlayer.grade = selectedPlayer.grade || '';
             existingPlayer.gender = selectedPlayer.gender || '';
         } else {
             mergedPlayers.push({
+                ageGroup: selectedPlayer.ageGroup || '',
                 grade: selectedPlayer.grade || '',
                 gender: selectedPlayer.gender || '',
                 name: selectedPlayer.name,

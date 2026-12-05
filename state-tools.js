@@ -8,7 +8,7 @@
             result.filter(p=>originals.includes(p) || p.isPlaceholder && (
                 p.originalPlayerId && profile.id ? p.originalPlayerId===profile.id : p.originalPlayer===profile.name
             )).forEach(p=>{
-                for(const field of ['grade','gender']) if(profile[field]!==undefined) p[field]=profile[field];
+                for(const field of ['grade','gender','ageGroup']) if(profile[field]!==undefined) p[field]=profile[field];
             });
         });
         return result;
