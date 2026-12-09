@@ -1,4 +1,4 @@
-import api from './api.js?v=20261209-ten-courts';
+import api from './api.js?v=20261209-start-flow';
 let currentWorkout = null, currentMatch = null, currentMembers=[], stopAttendance=()=>{}, attendanceGeneration=0;
 const club=window.badmintonClub, $=id=>document.getElementById(id);
 $('spectatorLink').href=club.url('view.html');$('registerLink').href=club.url('register.html');$('courtLink').href=club.url('court.html');
@@ -52,7 +52,7 @@ $('renameForm').onsubmit=event=>{event.preventDefault();action(event.submitter,a
 $('createClubForm').onsubmit=event=>{event.preventDefault();action(event.submitter,async()=>{location.href=await api.createClub($('newClubCode').value.trim(),$('newClubName').value);});};
 for(const [id,source] of [['importLocalBtn','local'],['importLegacyBtn','legacy']])$(id).onclick=event=>action(event.currentTarget,async()=>{
     if(!confirm('선택한 데이터를 새 클럽 저장 위치로 복사할까요? 기존 데이터는 그대로 보존됩니다.'))return;
-    club.downloadBackup();await api.initializeState(source);location.href=club.url('court.html');
+    club.downloadBackup();await api.initializeState(source);const target=new URL(club.url('index.html'));target.searchParams.set('setup','1');location.href=target.href;
 });
 window.addEventListener('club-sync-status',event=>{if(event.detail.error)message(event.detail.message,true);});
 await refresh();
@@ -62,21 +62,28 @@ function renderWorkout() {
     $('workoutStatus').textContent=w?`${w.date} · ${w.name} · ${BadmintonState.courtCount(w)}개 코트 · ${w.registrationOpen?'참석 신청 중':'참석 신청 마감'}`:'아직 열린 운동이 없습니다. 기존 경기 데이터는 유지되고 있습니다.';
     $('closeWorkoutBtn').hidden=!w?.registrationOpen;
     $('reopenWorkoutBtn').hidden=!w || w.registrationOpen;
-    $('openWorkoutBtn').disabled=!!w?.registrationOpen;
+    $('openWorkoutBtn').disabled=false;
+    if(!$('workoutCourtCount').dataset.ready){$('workoutCourtCount').value=String(BadmintonState.courtCount(w || currentMatch));$('workoutCourtCount').dataset.ready='true';}
+    $('keepWorkoutParticipants').checked=new URLSearchParams(location.search).get('setup')==='1' || w?.date===$('workoutDate').value;
+    $('keepParticipantsLabel').textContent=`현재 참석자 ${(currentMatch?.players || []).filter(p=>!p.isPlaceholder).length}명을 다음 운동에도 유지`; 
     const now=new Date(), date=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
     if(!$('workoutDate').value)$('workoutDate').value=date;
-    if(!$('workoutName').value)$('workoutName').value='정기 운동';
+    if(!$('workoutName').value)$('workoutName').value=w?.name || '정기 운동';
+    const updateKeep=()=>{$('keepParticipantsRow').hidden=currentWorkout?.date===$('workoutDate').value;};
+    $('workoutDate').onchange=updateKeep;updateKeep();
 }
+$('courtLink').onclick=event=>{event.preventDefault();$('openWorkoutForm').requestSubmit($('openWorkoutBtn'));};
 $('openWorkoutForm').onsubmit=event=>{
     event.preventDefault();
     action(event.submitter,async()=>{
-        if(currentWorkout?.registrationOpen)throw new Error('현재 운동의 참석 신청을 먼저 닫아주세요.');
         const count=(currentMatch?.players || []).filter(p=>!p.isPlaceholder).length;
-        const active=(currentMatch?.players || []).some(p=>p.assignedTo);
-        if(!confirm(`${$('workoutCourtCount').value}개 코트로 새 운동을 열까요?\n기존 참가자 ${count}명의 경기 상태를 서버에 보관하고 오늘 참석 명단과 경기 횟수를 새로 시작합니다. 회원 정보는 유지됩니다.${active?'\n현재 코트에 배정된 선수가 있습니다. 진행 중인 운동이 끝났는지 확인해주세요.':''}`))return;
-        await api.openWorkout($('workoutName').value,$('workoutDate').value,Number($('workoutCourtCount').value));
-        // Reload before any editor can reuse the previous workout's local cache.
-        location.reload();
+        const sameDay=currentWorkout?.date===$('workoutDate').value;
+        const keep=$('keepWorkoutParticipants').checked;
+        const detail=sameDay?'오늘 참석자·신청 내역·기존 경기 배정과 횟수는 유지됩니다.':`이전 경기 상태를 보관하고 경기 배정과 횟수를 새로 시작합니다. 참석자는 ${keep?count+'명 유지':'새 명단으로 시작'}합니다. 회원 정보는 유지됩니다.`;
+        if(!confirm(`${$('workoutCourtCount').value}개 코트로 오늘 운동을 시작할까요?\n${detail}`))return;
+        await api.openWorkout($('workoutName').value,$('workoutDate').value,Number($('workoutCourtCount').value),{keepParticipants:keep});
+        await api.flush();
+        location.href=club.url('court.html');
     });
 };
 for(const [id,open] of [['closeWorkoutBtn',false],['reopenWorkoutBtn',true]])$(id).onclick=event=>action(event.currentTarget,async()=>{

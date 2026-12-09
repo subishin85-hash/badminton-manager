@@ -292,6 +292,7 @@ guestInput.addEventListener('keydown', (event) => {
     }
 });
 
+completeBtn.textContent=new URLSearchParams(location.search).get('return')==='court'?'참석자 저장 후 코트로 돌아가기':'참석자 저장 후 운동 설정으로';
 completeBtn.addEventListener('click', async () => {
     const selectedPlayers = players.filter(player => player.selected);
 
@@ -339,7 +340,10 @@ completeBtn.addEventListener('click', async () => {
     try {
         await window.ganghoFirebase.saveRegistration();
         await window.ganghoFirebase.flush();
-        location.href = window.badmintonClub.url('court.html');
+        const editing=new URLSearchParams(location.search).get('return')==='court';
+        const target=new URL(window.badmintonClub.url(editing?'court.html':'index.html'));
+        if(!editing)target.searchParams.set('setup','1');
+        location.href=target.href;
     } catch(error) {
         alert('참가자 저장을 완료하지 못했습니다. 백업을 받은 뒤 연결·권한을 확인해주세요.');
         completeBtn.disabled = false;

@@ -689,7 +689,7 @@ if (editPlayersBtn) {
         try {
             await window.ganghoFirebase.saveMatchStateToFirebase(getMatchStateForFirebase());
             await window.ganghoFirebase.flush();
-            location.href = window.badmintonClub.url('register.html');
+            const target=new URL(window.badmintonClub.url('register.html'));target.searchParams.set('return','court');location.href=target.href;
         } catch (error) { alert('저장을 완료하지 못했습니다. 백업을 받은 뒤 새로고침해주세요.'); }
     });
 }
@@ -913,29 +913,14 @@ courtActiveButtons.forEach((button) => {
     });
 });
 if (resetWorkoutBtn) {
-    resetWorkoutBtn.addEventListener('click', async () => {
-        const confirmReset = confirm('새 운동을 시작할까요? 현재 코트 배정과 경기 수가 모두 초기화됩니다.');
-
-        if (!confirmReset) {
-            return;
-        }
-
+    resetWorkoutBtn.textContent='오늘 운동 설정';
+    resetWorkoutBtn.addEventListener('click',async()=>{
         clearTimeout(firebaseSaveTimer);
-        const previousState = getCurrentState();
-        const previousCall = clubStorage.getItem('lastCourtCall');
-        players = [];
-        activeCourts = BadmintonState.activeCourts(courtCount);
-        clearSelectedPlayers(); assignmentCounter=0;
-        clubStorage.setItem('lastCourtCall', 'null');
-        try {
+        try{
             await window.ganghoFirebase.saveMatchStateToFirebase(getMatchStateForFirebase());
-            saveCourtState(); saveActiveCourts();
-            location.href = window.badmintonClub.url('register.html');
-        } catch(error) {
-            players=previousState.players;activeCourts=previousState.activeCourts;assignmentCounter=previousState.assignmentCounter;
-            clubStorage.setItem('lastCourtCall', previousCall || 'null');
-            alert('새 운동을 저장하지 못했습니다. 기존 기록을 유지합니다.');
-        }
+            await window.ganghoFirebase.flush();
+            location.href=window.badmintonClub.url('index.html');
+        }catch(error){alert('저장을 완료하지 못했습니다. 연결 상태를 확인해주세요.');}
     });
 }
 

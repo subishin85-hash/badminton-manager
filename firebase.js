@@ -130,7 +130,7 @@ async function getWorkout() {
     workoutRevision = workout?.revision || 0;
     return workout;
 }
-async function openWorkout(name, date, courtCount = 4) {
+async function openWorkout(name, date, courtCount = 4, options = {}) {
     if(!Number.isInteger(courtCount)||courtCount<1||courtCount>10)throw inputError("코트 수는 1~10개로 선택해주세요.");
     requireAdmin();
     name = name.trim();
@@ -141,19 +141,29 @@ async function openWorkout(name, date, courtCount = 4) {
     const id = crypto.randomUUID(), archiveId = crypto.randomUUID();
     return enqueue(async () => {
         const expected = stateRevision, expectedWorkout = workoutRevision;
-        const empty = {players:[], courtCount, activeCourts:BadmintonState.activeCourts(courtCount), call:null};
-        await runTransaction(db, async tx => {
+        const result = await runTransaction(db, async tx => {
             const current = await tx.get(workoutRef), match = await tx.get(stateRef);
             const previous = current.exists() ? current.data() : null;
-            if ((previous?.revision || 0) !== expectedWorkout || (match.exists()?match.data().revision:0) !== expected) throw new Error('CONFLICT');
-            if (previous?.registrationOpen) throw new Error('현재 운동의 참석 신청을 먼저 닫아주세요.');
-            if (match.exists()) tx.set(doc(db,'clubs',club.id,'workoutHistory',archiveId), {
-                workout: previous, state: match.data(), archivedAt:serverTimestamp()
+            const state = match.exists() ? match.data() : {players:[],activeCourts:{}};
+            if ((previous?.revision || 0) !== expectedWorkout || (match.exists()?state.revision:0) !== expected) throw new Error('CONFLICT');
+            const sameDay = previous?.date === date;
+            if(sameDay && state.players.some(player=>{
+                const area=String(player.assignedTo || '').match(/^(?:current|next)Court(\d+)[AB]$/);
+                return area && Number(area[1])>courtCount;
+            }))throw inputError('줄이려는 코트에 배정된 선수가 있습니다. 해당 코트의 선수를 먼저 대기로 이동해주세요.');
+            const players = sameDay ? state.players : options.keepParticipants
+                ? state.players.filter(p=>!p.isPlaceholder).map(p=>({...p,gamesPlayed:0,assignedTo:null,assignedOrder:null})) : [];
+            const activeCourts = Object.fromEntries(Array.from({length:courtCount},(_,i)=>[i+1,sameDay ? state.activeCourts?.[i+1]!==false : true]));
+            const next={players,courtCount,activeCourts,call:sameDay ? state.call || null : null};
+            if (!sameDay && match.exists()) tx.set(doc(db,'clubs',club.id,'workoutHistory',archiveId), {
+                workout: previous, state, archivedAt:serverTimestamp()
             });
-            tx.set(workoutRef,{id,name,date,courtCount,registrationOpen:true,revision:expectedWorkout+1,updatedAt:serverTimestamp()});
-            tx.set(stateRef,{...empty,revision:expected+1,savedAt:new Date().toISOString(),updatedAt:serverTimestamp()});
+            // Reuse today's ID so self applications, approvals and closed signup state survive starting play.
+            tx.set(workoutRef,{id:sameDay?previous.id:id,name,date,courtCount,registrationOpen:sameDay?previous.registrationOpen:true,revision:expectedWorkout+1,updatedAt:serverTimestamp()});
+            tx.set(stateRef,{...next,revision:expected+1,savedAt:new Date().toISOString(),updatedAt:serverTimestamp()});
+            return next;
         });
-        stateRevision++; stateSignature = signature(empty); workoutRevision++;
+        stateRevision++; stateSignature = signature(result); workoutRevision++;
     });
 }
 async function setWorkoutRegistration(registrationOpen) {

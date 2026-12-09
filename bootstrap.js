@@ -1,4 +1,4 @@
-import api from './api.js?v=20261209-ten-courts';
+import api from './api.js?v=20261209-start-flow';
 const club=window.badmintonClub;
 const workspace=document.querySelector('.court-layout, .register-container');
 document.getElementById('adminGateNotice')?.remove();
@@ -39,7 +39,7 @@ try {
             storage.setItem('lastCourtCall',JSON.stringify(data.state.call || null));
             window.clubInitialState=data.state;
             document.querySelectorAll('[data-club-title]').forEach(el=>el.textContent=access.metadata.name + (el.dataset.clubTitle || ''));
-            const script=document.createElement('script');script.src=document.body.classList.contains('court-body')?'court.js?v=20261209-ten-courts':'register.js?v=20261209-ten-courts';
+            const script=document.createElement('script');script.src=document.body.classList.contains('court-body')?'court.js?v=20261209-start-flow':'register.js?v=20261209-start-flow';
             await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.body.append(script);});
             workspace.hidden=false;workspace.inert=false;status.textContent='서버 최신 데이터 연결 완료';
             api.onAuth(user=>{if(user?.uid!==access.uid)lock('로그인 상태가 변경됐습니다. 클럽 홈에서 다시 로그인해주세요.');});

@@ -1,4 +1,4 @@
-import api from './api.js?v=20261209-ten-courts';
+import api from './api.js?v=20261209-start-flow';
 const club=window.badmintonClub,$=id=>document.getElementById(id);
 $('joinViewLink').href=club.url('view.html');$('joinHomeLink').href=club.url('index.html');
 for(const [id,values] of [['joinAge',BadmintonAttendance.ages],['joinGrade',BadmintonAttendance.grades]]){

@@ -1,4 +1,4 @@
-import api from './api.js?v=20261209-ten-courts';
+import api from './api.js?v=20261209-start-flow';
 const club=window.badmintonClub, storage=club.storage, $=id=>document.getElementById(id);
 const updatedAtEl=$('viewUpdatedAt'), selector=$('personalPlayer'), enabled=$('personalAlertsEnabled');
 let selectedId=storage.getItem('personalPlayer') || '', previousState=null, currentState=null;
