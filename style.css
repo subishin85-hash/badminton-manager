@@ -1059,3 +1059,12 @@ button:disabled { opacity: .6; cursor: wait; }
  .court-pair-heading { display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px;min-height:64px;font-size:20px; }
  .court-pair .court-team-area {grid-template-columns:minmax(0,1fr);}
 }
+
+.workout-lifecycle{margin:12px 16px;padding:14px;border:1px solid #b8c9dc;border-radius:12px;background:#edf4fb;color:#16324f}.workout-lifecycle button{padding:12px 18px;margin:4px;border-radius:8px}#endWorkoutBtn{background:#b42318;color:white}#endWorkoutDialog{max-width:520px;width:calc(100% - 48px);border:0;border-radius:16px;padding:24px}#endWorkoutDialog::backdrop{background:#0008}#endWorkoutDialog button{padding:12px;margin:12px 4px 0}#endWorkoutDialog label{display:flex;gap:10px;align-items:center}
+/* Keep the finish action above the courts at every viewport width. */
+.court-layout>.court-title-bar{grid-row:1}
+.court-layout>.workout-lifecycle{grid-column:1 / -1;grid-row:2;margin:0}
+.court-layout>.court-main-area{grid-row:3}
+.court-layout>.right-area{grid-row:3}
+.court-main-area[inert] button,.right-area[inert] button{opacity:.5;cursor:default}
+@media(max-width:1099px){.court-layout>.right-area{grid-row:3}.court-layout>.court-main-area{grid-row:4}}

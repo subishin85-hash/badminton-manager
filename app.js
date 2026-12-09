@@ -1,4 +1,4 @@
-import api from './api.js?v=20261209-operator-fixes';
+import api from './api.js?v=20261209-workout-end';
 let currentWorkout = null, currentMatch = null, currentMembers=[], stopAttendance=()=>{}, attendanceGeneration=0;
 const club=window.badmintonClub, $=id=>document.getElementById(id);
 $('spectatorLink').href=club.url('view.html');$('registerLink').href=club.url('register.html');$('courtLink').href=club.url('court.html');
@@ -59,9 +59,9 @@ await refresh();
 
 function renderWorkout() {
     const w=currentWorkout;
-    $('workoutStatus').textContent=w?`${w.date} · ${w.name} · ${BadmintonState.courtCount(w)}개 코트 · ${w.registrationOpen?'참석 신청 중':'참석 신청 마감'}`:'아직 열린 운동이 없습니다. 기존 경기 데이터는 유지되고 있습니다.';
+    $('workoutStatus').textContent=w?`${w.date} · ${w.name} · ${BadmintonState.courtCount(w)}개 코트 · ${w.ended?'운동 종료':w.registrationOpen?'참석 신청 중':'참석 신청 마감'}`:'아직 열린 운동이 없습니다. 기존 경기 데이터는 유지되고 있습니다.';
     $('closeWorkoutBtn').hidden=!w?.registrationOpen;
-    $('reopenWorkoutBtn').hidden=!w || w.registrationOpen;
+    $('reopenWorkoutBtn').hidden=!w || w.registrationOpen || w.ended;
     $('openWorkoutBtn').disabled=false;
     if(!$('workoutCourtCount').dataset.ready){$('workoutCourtCount').value=String(BadmintonState.courtCount(w || currentMatch));$('workoutCourtCount').dataset.ready='true';}
     $('keepWorkoutParticipants').checked=new URLSearchParams(location.search).get('setup')==='1' || w?.date===$('workoutDate').value;
@@ -69,15 +69,16 @@ function renderWorkout() {
     const now=new Date(), date=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
     if(!$('workoutDate').value)$('workoutDate').value=date;
     if(!$('workoutName').value)$('workoutName').value=w?.name || '정기 운동';
-    const updateKeep=()=>{$('keepParticipantsRow').hidden=currentWorkout?.date===$('workoutDate').value;};
+    const updateKeep=()=>{const same=currentWorkout?.date===$('workoutDate').value;$('keepParticipantsRow').hidden=same;$('openWorkoutBtn').textContent=same && currentWorkout?.ended?'종료 기록 / 운동 다시 열기 → 코트 관리':'오늘 운동 시작 → 코트 관리';};
     $('workoutDate').onchange=updateKeep;updateKeep();
 }
-$('courtLink').onclick=event=>{event.preventDefault();$('openWorkoutForm').requestSubmit($('openWorkoutBtn'));};
+$('courtLink').onclick=event=>{event.preventDefault();if(currentWorkout?.ended){location.href=club.url('court.html');return;}$('openWorkoutForm').requestSubmit($('openWorkoutBtn'));};
 $('openWorkoutForm').onsubmit=event=>{
     event.preventDefault();
     action(event.submitter,async()=>{
         const count=(currentMatch?.players || []).filter(p=>!p.isPlaceholder).length;
         const sameDay=currentWorkout?.date===$('workoutDate').value;
+        if(sameDay && currentWorkout?.ended){await api.flush();location.href=club.url('court.html');return;}
         const keep=$('keepWorkoutParticipants').checked;
         const detail=sameDay?'오늘 참석자·신청 내역·기존 경기 배정과 횟수는 유지됩니다.':`이전 경기 상태를 보관하고 경기 배정과 횟수를 새로 시작합니다. 참석자는 ${keep?count+'명 유지':'새 명단으로 시작'}합니다. 회원 정보는 유지됩니다.`;
         if(!confirm(`${$('workoutCourtCount').value}개 코트로 오늘 운동을 시작할까요?\n${detail}`))return;

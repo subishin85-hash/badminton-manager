@@ -1,4 +1,4 @@
-import api from './api.js?v=20261209-operator-fixes';
+import api from './api.js?v=20261209-workout-end';
 const club=window.badmintonClub,$=id=>document.getElementById(id);
 $('joinViewLink').href=club.url('view.html');$('joinHomeLink').href=club.url('index.html');
 for(const [id,values] of [['joinAge',BadmintonAttendance.ages],['joinGrade',BadmintonAttendance.grades]]){
@@ -11,7 +11,7 @@ function draw(){
     $('joinWorkout').textContent=workout?`${workout.date} · ${workout.name}`:'오늘 운동이 아직 열리지 않았습니다.';
     $('joinForm').hidden=!workout?.registrationOpen || !!request;
     $('joinSubmit').disabled=submitting;
-    $('joinResult').textContent=request?({pending:'참석 신청을 보냈습니다. 관리자 확인을 기다려주세요.',approved:'오늘 참석이 확인되었습니다. 경기 현황에서 배정을 확인하세요.',rejected:'이번 신청이 승인되지 않았습니다. 현장 관리자에게 문의해주세요.'}[request.status] || ''):workout&&!workout.registrationOpen?'참석 신청이 마감되었습니다. 현장 관리자에게 문의해주세요.':'';
+    $('joinResult').textContent=workout?.ended?'오늘 운동이 종료되었습니다. 다음 운동에 참석 신청해주세요.':request?({pending:'참석 신청을 보냈습니다. 관리자 확인을 기다려주세요.',approved:'오늘 참석이 확인되었습니다. 경기 현황에서 배정을 확인하세요.',rejected:'이번 신청이 승인되지 않았습니다. 현장 관리자에게 문의해주세요.'}[request.status] || ''):workout&&!workout.registrationOpen?'참석 신청이 마감되었습니다. 현장 관리자에게 문의해주세요.':'';
 }
 function fail(error){
     console.error(error);$('joinRetry').hidden=false;

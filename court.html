@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>코트 관리</title>
-    <link rel="stylesheet" href="style.css?v=20261209-four-columns">
-<script src="club.js?v=20261209-operator-fixes"></script>
-<script src="state-tools.js?v=20261209-operator-fixes"></script>
+    <link rel="stylesheet" href="style.css?v=20261209-workout-end">
+<script src="club.js?v=20261209-workout-end"></script>
+<script src="state-tools.js?v=20261209-workout-end"></script>
 </head>
 <body class="court-body">
 <p id="adminGateNotice" role="status">관리자 연결을 준비하고 있습니다. 계속 표시된다면 인터넷 연결을 확인하고 새로고침해주세요.</p>
@@ -25,7 +25,17 @@
         <button id="resetWorkoutBtn" class="reset-workout-btn" type="button">새 운동 시작</button>
     </header>
 
-    <main class="court-main-area">
+    <section class="workout-lifecycle" aria-label="운동 종료 관리">
+<p id="courtWorkoutStatus" role="status">운동 상태 확인 중…</p>
+<button id="endWorkoutBtn" type="button" disabled>오늘 운동 종료</button>
+<button id="reopenEndedWorkoutBtn" type="button" hidden>운동 다시 열기</button>
+<dialog id="endWorkoutDialog"><form method="dialog"><h2>오늘 운동을 종료할까요?</h2>
+<p id="endWorkoutSummary"></p><p>참석 신청을 마감하고 마지막 배정과 경기 횟수를 보관합니다. 다음 경기는 시작하지 않습니다.</p>
+<label><input id="countFinalGames" type="checkbox">현재 경기 중인 선수의 경기 횟수를 1회 반영</label>
+<p>이미 끝낸 경기는 추가 집계되지 않습니다. 진행 중인 경기도 집계하려면 위 항목을 선택해주세요.</p>
+<button value="cancel">취소</button><button value="end">운동 종료 확인</button></form></dialog>
+</section>
+<main class="court-main-area">
       <nav id="courtJump" class="court-jump" aria-label="코트 바로가기"></nav>
       <div class="court-actions"><button id="autoAssignBtn" class="auto-assign-btn" type="button">자동 배정</button><button id="clearNextGamesBtn" class="clear-next-games-btn" type="button">다음 경기 초기화</button></div>
       <div id="courtCards" class="paired-courts"></div>
@@ -61,7 +71,7 @@
         </div>
     </div>
 </div>
-<script src="matching.js?v=20261209-operator-fixes"></script>
-<script type="module" src="bootstrap.js?v=20261209-operator-fixes"></script>
+<script src="matching.js?v=20261209-workout-end"></script>
+<script type="module" src="bootstrap.js?v=20261209-workout-end"></script>
 </body>
 </html>

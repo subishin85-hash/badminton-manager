@@ -52,7 +52,19 @@
         }
         return false;
     }
-    const api={courtCount,activeCourts,hasDuplicateCourtAssignments,mergeParticipants,normalizePlayers,personId,assignment,personalAlerts};
+    function finishWorkoutPlayers(input, countCurrent) {
+        const players=clone(input || []), counted=new Set();
+        if(!countCurrent)return players;
+        for(const p of players)if(countCurrent && /^currentCourt\d+[AB]$/.test(p.assignedTo || ''))counted.add(personId(p));
+        const totals=new Map();
+        for(const p of players)totals.set(personId(p),Math.max(totals.get(personId(p)) || 0,p.gamesPlayed || 0));
+        for(const p of players)p.gamesPlayed=(totals.get(personId(p)) || 0)+(counted.has(personId(p))?1:0);
+        return players;
+    }
+    function reopenWorkoutPlayers(input) {
+        return clone(input || []).filter(p=>!p.isPlaceholder).map(p=>({...p,assignedTo:null,assignedOrder:null}));
+    }
+    const api={finishWorkoutPlayers,reopenWorkoutPlayers,courtCount,activeCourts,hasDuplicateCourtAssignments,mergeParticipants,normalizePlayers,personId,assignment,personalAlerts};
     root.BadmintonState=api;
     if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

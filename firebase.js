@@ -67,6 +67,8 @@ async function writeData(state, members) {
     if(!saveState && !saveMembers)return;
     const expectedState=stateRevision,expectedMembers=membersRevision;
     await runTransaction(db, async tx => {
+        const workout=saveState?await tx.get(workoutRef):null;
+        if(workout?.exists() && workout.data().ended)throw inputError('오늘 운동이 종료되었습니다. 코트 관리에서 운동을 다시 열어주세요.');
         const currentState=saveState?await tx.get(stateRef):null;
         const currentMembers=saveMembers?await tx.get(membersRef):null;
         if(saveState && (currentState.exists()?currentState.data().revision:0)!==expectedState ||
@@ -147,6 +149,7 @@ async function openWorkout(name, date, courtCount = 4, options = {}) {
             const state = match.exists() ? match.data() : {players:[],activeCourts:{}};
             if ((previous?.revision || 0) !== expectedWorkout || (match.exists()?state.revision:0) !== expected) throw new Error('CONFLICT');
             const sameDay = previous?.date === date;
+            if(sameDay && previous.ended)throw inputError('종료된 운동입니다. 코트 관리에서 운동 다시 열기를 누르거나 다른 날짜를 선택해주세요.');
             if(sameDay && state.players.some(player=>{
                 const area=String(player.assignedTo || '').match(/^(?:current|next)Court(\d+)[AB]$/);
                 return area && Number(area[1])>courtCount;
@@ -175,9 +178,34 @@ async function setWorkoutRegistration(registrationOpen) {
             const current = await tx.get(workoutRef);
             if (!current.exists()) throw new Error('먼저 운동을 열어주세요.');
             if (current.data().revision !== expected) throw new Error('CONFLICT');
+            if(current.data().ended && registrationOpen)throw inputError('종료된 운동은 코트 관리에서 먼저 다시 열어주세요.');
             tx.update(workoutRef,{registrationOpen,revision:expected+1,updatedAt:serverTimestamp()});
         });
         workoutRevision++;
+    });
+}
+
+// End/reopen and the final match snapshot commit atomically; retries cannot count twice.
+async function changeWorkoutEnded(ended, countCurrent=false) {
+    requireAdmin();
+    if(workoutRevision===null || stateRevision===null)throw inputError('운동 정보를 다시 확인해주세요.');
+    return enqueue(async()=>{
+        const expected=stateRevision, expectedWorkout=workoutRevision;
+        const result=await runTransaction(db,async tx=>{
+            const w=await tx.get(workoutRef), m=await tx.get(stateRef);
+            if(!w.exists() || !m.exists())throw inputError('먼저 오늘 운동을 시작해주세요.');
+            const workout=w.data(), state=m.data();
+            if(state.revision!==expected || workout.revision!==expectedWorkout)throw new Error('CONFLICT');
+            if(!!workout.ended===ended)throw inputError(ended?'이미 종료된 운동입니다.':'이미 진행 중인 운동입니다.');
+            const next={...state,players:ended?BadmintonState.finishWorkoutPlayers(state.players,countCurrent):BadmintonState.reopenWorkoutPlayers(state.players),call:null,
+                revision:expected+1,savedAt:new Date().toISOString(),updatedAt:serverTimestamp()};
+            if(ended)tx.set(doc(db,'clubs',club.id,'workoutHistory',crypto.randomUUID()),{workout:{...workout,ended:true,endedAt:next.savedAt},state:next,archivedAt:serverTimestamp()});
+            tx.set(stateRef,next);
+            tx.update(workoutRef,{ended,endedAt:ended?next.savedAt:null,registrationOpen:false,revision:expectedWorkout+1,updatedAt:serverTimestamp()});
+            return next;
+        });
+        stateRevision++;workoutRevision++;stateSignature=signature(result);
+        return result;
     });
 }
 
@@ -225,6 +253,7 @@ async function reviewAttendance(workoutId,uid,decision) {
         const result=await runTransaction(db,async tx=>{
             const current=await tx.get(workoutRef), application=await tx.get(requestRef(workoutId,uid));
             if(!current.exists() || current.data().id!==workoutId)throw inputError('운동이 바뀌었습니다. 새로고침해주세요.');
+            if(current.data().ended)throw inputError('종료된 운동의 신청은 처리할 수 없습니다.');
             if(!application.exists())throw inputError('신청을 찾을 수 없습니다.');
             const request=application.data();if(request.status!=='pending')return null;
             if(decision.action==='reject'){
@@ -295,7 +324,7 @@ function watchMatchStateFromFirebase(callback,onError=()=>{}) {
     return onSnapshot(stateRef,{includeMetadataChanges:true},snapshot=>callback(snapshot.exists()?snapshot.data():null,{fromCache:snapshot.metadata.fromCache}),onError);
 }
 const api = {getClubMetadata:async()=>{const snapshot=await getDocFromServer(clubRef);return snapshot.exists()?snapshot.data():null;},authReady,getAccess,loadAdminData,saveMatchStateToFirebase,saveMembers,saveRegistration,flush,localSnapshot,initializeState,
-    prepareParticipant,watchWorkout,watchOwnRequest,submitAttendance,watchAttendance,getParticipantLink,reviewAttendance,getWorkout,openWorkout,setWorkoutRegistration,renameClub,createClub,importLegacyMembers,watchMatchStateFromFirebase,
+    prepareParticipant,watchWorkout,watchOwnRequest,submitAttendance,watchAttendance,getParticipantLink,reviewAttendance,getWorkout,openWorkout,setWorkoutRegistration,changeWorkoutEnded,renameClub,createClub,importLegacyMembers,watchMatchStateFromFirebase,
     getIdentity:async()=>{await authReady;return auth.currentUser;},
     loginWithGoogle:()=>{
         const provider=new GoogleAuthProvider();

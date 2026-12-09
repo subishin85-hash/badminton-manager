@@ -11,6 +11,12 @@ service cloud.firestore {
         && data.name is string && data.name.size() > 0 && data.name.size() <= 40
         && data.ownerUid is string && data.createdAt is timestamp && data.updatedAt == request.time;
     }
+    function matchEditable(club) {
+      return !exists(/databases/$(database)/documents/clubs/$(club)/workouts/current)
+        || !('ended' in get(/databases/$(database)/documents/clubs/$(club)/workouts/current).data)
+        || get(/databases/$(database)/documents/clubs/$(club)/workouts/current).data.ended == false
+        || getAfter(/databases/$(database)/documents/clubs/$(club)/workouts/current).data.ended == false;
+    }
     function validState(data) {
       return data.keys().hasOnly(['players','activeCourts','courtCount','call','revision','savedAt','updatedAt'])
         && (!('courtCount' in data) || data.courtCount is int && data.courtCount >= 1 && data.courtCount <= 10)
@@ -43,8 +49,8 @@ service cloud.firestore {
       match /matches/current {
         allow get: if true;
         allow list: if false;
-        allow create: if isAdmin(club) && validState(request.resource.data) && request.resource.data.revision == 1;
-        allow update: if isAdmin(club) && validState(request.resource.data)
+        allow create: if isAdmin(club) && matchEditable(club) && validState(request.resource.data) && request.resource.data.revision == 1;
+        allow update: if isAdmin(club) && matchEditable(club) && validState(request.resource.data)
           && request.resource.data.revision == resource.data.revision + 1;
         allow delete: if false;
       }
@@ -85,11 +91,13 @@ service cloud.firestore {
       match /workouts/current {
         function validWorkout(data) {
           return data.keys().hasAll(['id','name','date','registrationOpen','revision','updatedAt'])
-            && data.keys().hasOnly(['id','name','date','courtCount','registrationOpen','revision','updatedAt'])
+            && data.keys().hasOnly(['id','name','date','courtCount','registrationOpen','revision','updatedAt','ended','endedAt'])
             && (!('courtCount' in data) || data.courtCount is int && data.courtCount >= 1 && data.courtCount <= 10)
             && data.id is string && data.id.size() > 0 && data.id.size() <= 80
             && data.name is string && data.name.size() > 0 && data.name.size() <= 60
             && data.date is string && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && (!('ended' in data) || data.ended is bool && (!data.ended || data.registrationOpen == false))
+            && (!('endedAt' in data) || data.endedAt == null || data.endedAt is string)
             && data.registrationOpen is bool && data.revision is int && data.updatedAt == request.time;
         }
         allow get: if true;
