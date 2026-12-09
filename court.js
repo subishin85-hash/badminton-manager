@@ -1,3 +1,13 @@
+const courtCount = BadmintonState.courtCount(window.clubInitialState);
+const courtCards=document.getElementById('courtCards');
+for(let no=1;no<=courtCount;no++){
+ const card=document.createElement('section');card.className='court-pair';card.id=`court-${no}`;
+ card.innerHTML=`<h2 class="court-pair-heading">${no}번 코트 <button class="call-court-btn icon-call-btn" data-court="${no}" type="button" aria-label="${no}번 코트 호출">🔊</button><button class="court-active-btn" data-court="${no}" type="button">활성</button></h2>
+ <div class="badminton-court"><h3 class="game-phase">현재 경기</h3><div class="court-field"><div id="currentCourt${no}A" class="assignable-area court-team-area"></div><div class="vs-label">VS</div><div id="currentCourt${no}B" class="assignable-area court-team-area"></div></div><button class="finish-game-btn" data-court="${no}" type="button">경기 종료 / 다음 경기 시작</button></div>
+ <div class="badminton-court next-court"><h3 class="game-phase">다음 경기</h3><div class="court-field"><div id="nextCourt${no}A" class="assignable-area court-team-area"></div><div class="vs-label">VS</div><div id="nextCourt${no}B" class="assignable-area court-team-area"></div></div></div>`;
+ courtCards.append(card);
+ const jump=document.createElement('a');jump.href=`#court-${no}`;jump.textContent=`${no}번`;document.getElementById('courtJump').append(jump);
+}
 const clubStorage = window.badmintonClub.storage;
 const waitingPlayers = document.getElementById('waitingPlayers');
 const restPlayers = document.getElementById('restPlayers');
@@ -135,6 +145,7 @@ let firebaseSaveTimer = null;
 
 function getMatchStateForFirebase() {
     return {
+        courtCount,
         players: JSON.parse(JSON.stringify(players)),
         activeCourts: JSON.parse(JSON.stringify(activeCourts)),
         call: JSON.parse(clubStorage.getItem('lastCourtCall') || 'null'),
@@ -231,6 +242,7 @@ const MAX_UNDO_HISTORY = 20;
 
 function getCurrentState() {
     return {
+        courtCount,
         players: JSON.parse(JSON.stringify(players)),
         activeCourts: JSON.parse(JSON.stringify(activeCourts)),
         assignmentCounter
@@ -405,7 +417,7 @@ function renderCourtActiveState() {
         button.classList.toggle('inactive', !active);
     });
 
-    for (let courtNo = 1; courtNo <= 4; courtNo++) {
+    for (let courtNo = 1; courtNo <= courtCount; courtNo++) {
         const currentCourtArea = document.getElementById(`currentCourt${courtNo}A`);
         const nextCourtArea = document.getElementById(`nextCourt${courtNo}A`);
         const currentCourtBox = currentCourtArea ? currentCourtArea.closest('.badminton-court') : null;
@@ -778,7 +790,7 @@ function clearNextCourtsForAutoAssign() {
 function getAutoAssignTargetCourts(onlyEmptyCourts) {
     const targetCourts = [];
 
-    for (let courtNo = 1; courtNo <= 4; courtNo++) {
+    for (let courtNo = 1; courtNo <= courtCount; courtNo++) {
         if (!isCourtActive(String(courtNo))) {
             continue;
         }
@@ -912,7 +924,7 @@ if (resetWorkoutBtn) {
         const previousState = getCurrentState();
         const previousCall = clubStorage.getItem('lastCourtCall');
         players = [];
-        activeCourts = {1:true,2:true,3:true,4:true};
+        activeCourts = BadmintonState.activeCourts(courtCount);
         clearSelectedPlayers(); assignmentCounter=0;
         clubStorage.setItem('lastCourtCall', 'null');
         try {

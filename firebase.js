@@ -23,7 +23,7 @@ const membersRef = doc(db, 'clubs', club.id, 'private', 'members');
 let access = null, stateRevision = null, membersRevision = null;
 let stateSignature = null, membersSignature = null, pending = Promise.resolve(), blocked = false, lastError = null;
 const clean = value => JSON.parse(JSON.stringify(value));
-const signature = state => JSON.stringify({players:state.players || [],activeCourts:state.activeCourts || {},call:state.call || null});
+const signature = state => JSON.stringify({players:state.players || [],activeCourts:state.activeCourts || {},courtCount:BadmintonState.courtCount(state),call:state.call || null});
 const inputError = message => Object.assign(new Error(message),{recoverable:true});
 function status(message, error = false) { window.dispatchEvent(new CustomEvent('club-sync-status', {detail:{message,error}})); }
 function requireAdmin() {
@@ -71,7 +71,7 @@ async function writeData(state, members) {
         const currentMembers=saveMembers?await tx.get(membersRef):null;
         if(saveState && (currentState.exists()?currentState.data().revision:0)!==expectedState ||
            saveMembers && (currentMembers.exists()?currentMembers.data().revision:0)!==expectedMembers)throw new Error('CONFLICT');
-        if(saveState)tx.set(stateRef,{players:state.players || [],activeCourts:state.activeCourts || {},call:state.call || null,
+        if(saveState)tx.set(stateRef,{players:state.players || [],activeCourts:state.activeCourts || {},courtCount:BadmintonState.courtCount(state),call:state.call || null,
             revision:expectedState+1,savedAt:new Date().toISOString(),updatedAt:serverTimestamp()});
         if(saveMembers)tx.set(membersRef,{members,revision:expectedMembers+1,updatedAt:serverTimestamp()});
     });
@@ -85,6 +85,7 @@ function localSnapshot() {
     const selected=JSON.parse(storage.getItem('selectedPlayers') || '[]');
     const court=JSON.parse(storage.getItem('ganghoCourtState') || '[]');
     return {players:BadmintonState.normalizePlayers(BadmintonState.mergeParticipants(court,selected)),
+        courtCount:Number(storage.getItem('courtCount') || 4),
         activeCourts:JSON.parse(storage.getItem('ganghoActiveCourts') || '{"1":true,"2":true,"3":true,"4":true}'),
         call:JSON.parse(storage.getItem('lastCourtCall') || 'null')};
 }
@@ -129,7 +130,8 @@ async function getWorkout() {
     workoutRevision = workout?.revision || 0;
     return workout;
 }
-async function openWorkout(name, date) {
+async function openWorkout(name, date, courtCount = 4) {
+    if(!Number.isInteger(courtCount)||courtCount<1||courtCount>10)throw inputError("코트 수는 1~10개로 선택해주세요.");
     requireAdmin();
     name = name.trim();
     if (!name || name.length > 60 || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
@@ -139,7 +141,7 @@ async function openWorkout(name, date) {
     const id = crypto.randomUUID(), archiveId = crypto.randomUUID();
     return enqueue(async () => {
         const expected = stateRevision, expectedWorkout = workoutRevision;
-        const empty = {players:[], activeCourts:{1:true,2:true,3:true,4:true}, call:null};
+        const empty = {players:[], courtCount, activeCourts:BadmintonState.activeCourts(courtCount), call:null};
         await runTransaction(db, async tx => {
             const current = await tx.get(workoutRef), match = await tx.get(stateRef);
             const previous = current.exists() ? current.data() : null;
@@ -148,7 +150,7 @@ async function openWorkout(name, date) {
             if (match.exists()) tx.set(doc(db,'clubs',club.id,'workoutHistory',archiveId), {
                 workout: previous, state: match.data(), archivedAt:serverTimestamp()
             });
-            tx.set(workoutRef,{id,name,date,registrationOpen:true,revision:expectedWorkout+1,updatedAt:serverTimestamp()});
+            tx.set(workoutRef,{id,name,date,courtCount,registrationOpen:true,revision:expectedWorkout+1,updatedAt:serverTimestamp()});
             tx.set(stateRef,{...empty,revision:expected+1,savedAt:new Date().toISOString(),updatedAt:serverTimestamp()});
         });
         stateRevision++; stateSignature = signature(empty); workoutRevision++;

@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>코트 관리</title>
-    <link rel="stylesheet" href="style.css?v=20261205-attendance">
-<script src="club.js?v=20261205-attendance"></script>
-<script src="state-tools.js?v=20261205-attendance"></script>
+    <link rel="stylesheet" href="style.css?v=20261209-ten-courts">
+<script src="club.js?v=20261209-ten-courts"></script>
+<script src="state-tools.js?v=20261209-ten-courts"></script>
 </head>
 <body class="court-body">
 <p id="adminGateNotice" role="status">관리자 연결을 준비하고 있습니다. 계속 표시된다면 인터넷 연결을 확인하고 새로고침해주세요.</p>
@@ -26,97 +26,9 @@
     </header>
 
     <main class="court-main-area">
-
-        <section class="game-board playing-board">
-            <div class="section-label playing-label">게임 진행 중</div>
-
-            <div class="court-list">
-                <div class="badminton-court">
-                    <div class="court-name">COURT 1 <button class="call-court-btn icon-call-btn" data-court="1" type="button">🔊</button> <button class="court-active-btn" data-court="1" type="button">활성</button></div>
-                    <div class="court-field">
-                        <div id="currentCourt1A" class="assignable-area court-team-area"></div>
-                        <div class="vs-label">VS</div>
-                        <div id="currentCourt1B" class="assignable-area court-team-area"></div>
-                    </div>
-                    <button class="finish-game-btn" data-court="1">경기 종료</button>
-                </div>
-
-                <div class="badminton-court">
-                    <div class="court-name">COURT 2 <button class="call-court-btn icon-call-btn" data-court="2" type="button">🔊</button> <button class="court-active-btn" data-court="2" type="button">활성</button></div>
-                    <div class="court-field">
-                        <div id="currentCourt2A" class="assignable-area court-team-area"></div>
-                        <div class="vs-label">VS</div>
-                        <div id="currentCourt2B" class="assignable-area court-team-area"></div>
-                    </div>
-                    <button class="finish-game-btn" data-court="2">경기 종료</button>
-                </div>
-
-                <div class="badminton-court">
-                    <div class="court-name">COURT 3 <button class="call-court-btn icon-call-btn" data-court="3" type="button">🔊</button> <button class="court-active-btn" data-court="3" type="button">활성</button></div>
-                    <div class="court-field">
-                        <div id="currentCourt3A" class="assignable-area court-team-area"></div>
-                        <div class="vs-label">VS</div>
-                        <div id="currentCourt3B" class="assignable-area court-team-area"></div>
-                    </div>
-                    <button class="finish-game-btn" data-court="3">경기 종료</button>
-                </div>
-
-                <div class="badminton-court">
-                    <div class="court-name">COURT 4 <button class="call-court-btn icon-call-btn" data-court="4" type="button">🔊</button> <button class="court-active-btn" data-court="4" type="button">활성</button></div>
-                    <div class="court-field">
-                        <div id="currentCourt4A" class="assignable-area court-team-area"></div>
-                        <div class="vs-label">VS</div>
-                        <div id="currentCourt4B" class="assignable-area court-team-area"></div>
-                    </div>
-                    <button class="finish-game-btn" data-court="4">경기 종료</button>
-                </div>
-            </div>
-        </section>
-
-        <section class="game-board waiting-game-board">
-            <div class="section-label waiting-game-label">게임 대기 중</div>
-            <button id="autoAssignBtn" class="auto-assign-btn" type="button">자동 배정</button>
-            <button id="clearNextGamesBtn" class="clear-next-games-btn" type="button">다음 경기 초기화</button>
-
-            <div class="court-list">
-                <div class="badminton-court next-court">
-                    <div class="court-name">COURT 1</div>
-                    <div class="court-field">
-                        <div id="nextCourt1A" class="assignable-area court-team-area"></div>
-                        <div class="vs-label">VS</div>
-                        <div id="nextCourt1B" class="assignable-area court-team-area"></div>
-                    </div>
-                </div>
-
-                <div class="badminton-court next-court">
-                    <div class="court-name">COURT 2</div>
-                    <div class="court-field">
-                        <div id="nextCourt2A" class="assignable-area court-team-area"></div>
-                        <div class="vs-label">VS</div>
-                        <div id="nextCourt2B" class="assignable-area court-team-area"></div>
-                    </div>
-                </div>
-
-                <div class="badminton-court next-court">
-                    <div class="court-name">COURT 3</div>
-                    <div class="court-field">
-                        <div id="nextCourt3A" class="assignable-area court-team-area"></div>
-                        <div class="vs-label">VS</div>
-                        <div id="nextCourt3B" class="assignable-area court-team-area"></div>
-                    </div>
-                </div>
-
-                <div class="badminton-court next-court">
-                    <div class="court-name">COURT 4</div>
-                    <div class="court-field">
-                        <div id="nextCourt4A" class="assignable-area court-team-area"></div>
-                        <div class="vs-label">VS</div>
-                        <div id="nextCourt4B" class="assignable-area court-team-area"></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
+      <nav id="courtJump" class="court-jump" aria-label="코트 바로가기"></nav>
+      <div class="court-actions"><button id="autoAssignBtn" class="auto-assign-btn" type="button">자동 배정</button><button id="clearNextGamesBtn" class="clear-next-games-btn" type="button">다음 경기 초기화</button></div>
+      <div id="courtCards" class="paired-courts"></div>
     </main>
 
     <aside class="right-area">
@@ -149,7 +61,7 @@
         </div>
     </div>
 </div>
-<script src="matching.js?v=20261203"></script>
-<script type="module" src="bootstrap.js?v=20261205-attendance"></script>
+<script src="matching.js?v=20261209-ten-courts"></script>
+<script type="module" src="bootstrap.js?v=20261209-ten-courts"></script>
 </body>
 </html>

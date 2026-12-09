@@ -1022,3 +1022,34 @@ button:disabled { opacity: .6; cursor: wait; }
     #qrPoster p { font-size:14pt; }
     #qrPoster .qr-address { font-size:11pt; }
 }
+
+/* Ten-court candidate: readable paired cards, independently scrolled by page. */
+.preview-notice { background:#fff4cc;color:#5e4300;padding:12px 16px;font:600 15px/1.5 sans-serif;text-align:center; width:100%; box-sizing:border-box; }
+.court-main-area { display:block; }
+.court-jump { display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px; }
+.court-jump a { display:inline-flex;align-items:center;justify-content:center;min-width:46px;min-height:44px;padding:8px 12px;background:white;color:#155581;border:1px solid #a9c2d3;border-radius:10px;text-decoration:none;font-size:16px;box-sizing:border-box; }
+.court-actions { display:flex;flex-wrap:wrap;gap:8px; }
+.paired-courts { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start; }
+.court-pair { min-width:0;background:#fff;border:2px solid #b3cfdf;border-radius:16px;padding:12px;scroll-margin-top:16px; }
+.court-pair-heading { display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:23px;color:#163f5c;margin:0 0 12px; }
+.court-pair .game-phase { margin:12px 0 8px;font-size:18px;text-align:left;color:#155581; }
+.court-pair .next-court .game-phase {color:#057c71;}
+.court-pair .court-field {height:auto;min-height:188px;background:#0b6397;display:grid;grid-template-rows:1fr auto 1fr;}
+.court-pair .next-court .court-field {background:#087f72;}
+.court-pair .court-team-area {min-height:86px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;border:0;padding:10px 6px;}
+.court-pair .vs-label {position:static;transform:none;margin:auto;width:fit-content;line-height:1.1;}
+.court-pair .finish-game-btn {width:100%;margin-top:8px;}
+.court-pair .assigned-player-btn {font-size:18px;min-height:48px;}
+.spectator-courts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+.spectator-court {min-width:0;border:1px solid #bad3df;border-radius:14px;overflow:hidden;scroll-margin-top:16px;}
+.spectator-court h3 {background:#195c8c;color:white;font-size:22px;margin:0;padding:14px;}
+.spectator-court section {padding:14px;}
+.spectator-court h4 {font-size:18px;margin:0 0 12px;}
+.current-game {background:#eef6fb;}.next-game {background:#e4f5f1;}
+.spectator-team {display:flex;gap:10px;flex-wrap:wrap;font-size:20px;line-height:1.6;overflow-wrap:anywhere;}
+.spectator-team span {flex:1;min-width:0;}
+.spectator-vs {color:#5b7685;text-align:center;font-weight:bold;margin:6px;}
+#workoutCourtCount {min-height:46px;width:100%;font-size:18px;}
+@media(min-width:1100px){.right-area {position:sticky;top:16px;}}
+@media(max-width:1199px){.paired-courts,.spectator-courts {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:699px){.paired-courts,.spectator-courts {grid-template-columns:minmax(0,1fr);}.court-pair .assigned-player-btn {font-size:18px;}}

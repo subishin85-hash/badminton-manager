@@ -1,4 +1,4 @@
-import api from './firebase.js?v=20261205-attendance';
+import api from './api.js?v=20261209-ten-courts';
 const club=window.badmintonClub;
 const workspace=document.querySelector('.court-layout, .register-container');
 document.getElementById('adminGateNotice')?.remove();
@@ -33,12 +33,13 @@ try {
             storage.setItem('recoverySnapshots',JSON.stringify(snapshots.slice(-20)));
             storage.setItem('ganghoCourtState',JSON.stringify(data.state.players));
             storage.setItem('selectedPlayers',JSON.stringify(data.state.players.filter(p=>!p.isPlaceholder)));
+            storage.setItem('courtCount',String(BadmintonState.courtCount(data.state)));
             storage.setItem('ganghoActiveCourts',JSON.stringify(data.state.activeCourts || {}));
             storage.setItem('ganghoMemberList',JSON.stringify(data.members));
             storage.setItem('lastCourtCall',JSON.stringify(data.state.call || null));
             window.clubInitialState=data.state;
             document.querySelectorAll('[data-club-title]').forEach(el=>el.textContent=access.metadata.name + (el.dataset.clubTitle || ''));
-            const script=document.createElement('script');script.src=document.body.classList.contains('court-body')?'court.js?v=20261205-attendance':'register.js?v=20261205-attendance';
+            const script=document.createElement('script');script.src=document.body.classList.contains('court-body')?'court.js?v=20261209-ten-courts':'register.js?v=20261209-ten-courts';
             await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.body.append(script);});
             workspace.hidden=false;workspace.inert=false;status.textContent='서버 최신 데이터 연결 완료';
             api.onAuth(user=>{if(user?.uid!==access.uid)lock('로그인 상태가 변경됐습니다. 클럽 홈에서 다시 로그인해주세요.');});

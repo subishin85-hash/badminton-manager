@@ -33,13 +33,15 @@
         const before=assignment(previous,id), after=assignment(state,id);
         if(before!==after){
             const current=after.match(/currentCourt(\d+)/), next=after.match(/nextCourt(\d+)/);
-            if(current && !before.includes(`currentCourt${current[1]}`)) alerts.push(`${current[1]}번 코트 경기 차례입니다.`);
-            else if(next && !before.includes(`nextCourt${next[1]}`)) alerts.push(`${next[1]}번 코트 다음 경기에 배정되었습니다.`);
+            if(current && !new RegExp(`(?:^|\\|)currentCourt${current[1]}[AB](?:\\||$)`).test(before)) alerts.push(`${current[1]}번 코트 경기 차례입니다.`);
+            else if(next && !new RegExp(`(?:^|\\|)nextCourt${next[1]}[AB](?:\\||$)`).test(before)) alerts.push(`${next[1]}번 코트 다음 경기에 배정되었습니다.`);
         }
         if(state.call?.id && state.call.id!==previous.call?.id && state.call.playerIds?.includes(id)) alerts.push(`${state.call.courtNo}번 코트에서 호출했습니다. 입장해주세요.`);
         return [...new Set(alerts)];
     }
-    const api={mergeParticipants,normalizePlayers,personId,assignment,personalAlerts};
+    function courtCount(state) { const n=state?.courtCount; return Number.isInteger(n)&&n>=1&&n<=10?n:4; }
+    function activeCourts(count) { return Object.fromEntries(Array.from({length:count},(_,i)=>[i+1,true])); }
+    const api={courtCount,activeCourts,mergeParticipants,normalizePlayers,personId,assignment,personalAlerts};
     root.BadmintonState=api;
     if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

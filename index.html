@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>배드민턴 클럽</title>
-<link rel="stylesheet" href="style.css?v=20261205-qr">
-<script src="vendor/qrcode-generator-1.4.4.js"></script><script src="qr-tools.js?v=20261205-qr"></script>
-<script src="attendance-tools.js?v=20261205-attendance"></script>
-<script src="club.js?v=20261205-attendance"></script><script src="state-tools.js?v=20261205-attendance"></script>
+<link rel="stylesheet" href="style.css?v=20261209-ten-courts">
+<script src="vendor/qrcode-generator-1.4.4.js"></script><script src="qr-tools.js?v=20261209-ten-courts"></script>
+<script src="attendance-tools.js?v=20261209-ten-courts"></script>
+<script src="club.js?v=20261209-ten-courts"></script><script src="state-tools.js?v=20261209-ten-courts"></script>
 </head>
 <body class="home-body">
 <main class="home-container">
@@ -24,7 +24,7 @@
 <button id="reopenWorkoutBtn" type="button" hidden>현재 운동 참석 신청 다시 열기</button>
 <form id="openWorkoutForm"><label for="workoutDate">운동 날짜</label><input id="workoutDate" type="date" required>
 <label for="workoutName">운동 이름</label><input id="workoutName" maxlength="60" required placeholder="예: 토요 정기 운동">
-<button id="openWorkoutBtn">새 운동 열기</button></form>
+<label for="workoutCourtCount">사용할 코트 수</label><select id="workoutCourtCount"><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4" selected>4개</option><option value="5">5개</option><option value="6">6개</option><option value="7">7개</option><option value="8">8개</option><option value="9">9개</option><option value="10">10개</option></select><p>운동을 열면 코트 수가 고정됩니다. 운동 중에는 각 코트를 활성·비활성으로 바꿀 수 있습니다.</p><button id="openWorkoutBtn">새 운동 열기</button></form>
 <p>아래 참석 신청 QR을 참가자에게 보여주세요. 같은 QR을 다음 운동에도 계속 사용할 수 있습니다.</p></section>
 <section class="home-card" id="joinQrPanel" hidden>
 <div id="qrPoster"><h2 id="qrClubName">클럽 참석 신청</h2><p class="qr-heading">오늘 운동 참석 신청</p>
@@ -39,5 +39,5 @@
 <p id="attendanceStatus" role="status"></p><div id="attendanceRequests"></div></section>
 <section class="home-card" id="initializePanel" hidden><h2>첫 경기 데이터 설정</h2><p>서버에 새 클럽 경기 기록이 없습니다. 기존 데이터는 삭제하지 않고 새 저장 위치로 복사합니다.</p><button id="importLocalBtn">현재 기기 데이터로 시작</button><button id="importLegacyBtn" hidden>기존 강호클럽 실시간 데이터 가져오기</button></section>
 <section class="home-card" id="createPanel" hidden><h2>다른 클럽 만들기</h2><form id="createClubForm"><label for="newClubCode">새 클럽 코드 (영문 소문자·숫자·하이픈 2~40자)</label><input id="newClubCode" pattern="[a-z0-9][a-z0-9-]{1,39}" required><label for="newClubName">클럽 이름</label><input id="newClubName" maxlength="40" required><button>클럽 만들기</button></form><p>만든 계정이 해당 클럽의 관리자가 됩니다.</p></section>
-</main><script type="module" src="app.js?v=20261205-qr"></script>
+</main><script type="module" src="app.js?v=20261209-ten-courts"></script>
 </body></html>

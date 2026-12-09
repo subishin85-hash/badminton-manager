@@ -1,4 +1,4 @@
-import api from './firebase.js?v=20261205-attendance';
+import api from './api.js?v=20261209-ten-courts';
 let currentWorkout = null, currentMatch = null, currentMembers=[], stopAttendance=()=>{}, attendanceGeneration=0;
 const club=window.badmintonClub, $=id=>document.getElementById(id);
 $('spectatorLink').href=club.url('view.html');$('registerLink').href=club.url('register.html');$('courtLink').href=club.url('court.html');
@@ -59,7 +59,7 @@ await refresh();
 
 function renderWorkout() {
     const w=currentWorkout;
-    $('workoutStatus').textContent=w?`${w.date} · ${w.name} · ${w.registrationOpen?'참석 신청 중':'참석 신청 마감'}`:'아직 열린 운동이 없습니다. 기존 경기 데이터는 유지되고 있습니다.';
+    $('workoutStatus').textContent=w?`${w.date} · ${w.name} · ${BadmintonState.courtCount(w)}개 코트 · ${w.registrationOpen?'참석 신청 중':'참석 신청 마감'}`:'아직 열린 운동이 없습니다. 기존 경기 데이터는 유지되고 있습니다.';
     $('closeWorkoutBtn').hidden=!w?.registrationOpen;
     $('reopenWorkoutBtn').hidden=!w || w.registrationOpen;
     $('openWorkoutBtn').disabled=!!w?.registrationOpen;
@@ -73,8 +73,8 @@ $('openWorkoutForm').onsubmit=event=>{
         if(currentWorkout?.registrationOpen)throw new Error('현재 운동의 참석 신청을 먼저 닫아주세요.');
         const count=(currentMatch?.players || []).filter(p=>!p.isPlaceholder).length;
         const active=(currentMatch?.players || []).some(p=>p.assignedTo);
-        if(!confirm(`새 운동을 열까요?\n기존 참가자 ${count}명의 경기 상태를 서버에 보관하고 오늘 참석 명단과 경기 횟수를 새로 시작합니다. 회원 정보는 유지됩니다.${active?'\n현재 코트에 배정된 선수가 있습니다. 진행 중인 운동이 끝났는지 확인해주세요.':''}`))return;
-        await api.openWorkout($('workoutName').value,$('workoutDate').value);
+        if(!confirm(`${$('workoutCourtCount').value}개 코트로 새 운동을 열까요?\n기존 참가자 ${count}명의 경기 상태를 서버에 보관하고 오늘 참석 명단과 경기 횟수를 새로 시작합니다. 회원 정보는 유지됩니다.${active?'\n현재 코트에 배정된 선수가 있습니다. 진행 중인 운동이 끝났는지 확인해주세요.':''}`))return;
+        await api.openWorkout($('workoutName').value,$('workoutDate').value,Number($('workoutCourtCount').value));
         // Reload before any editor can reuse the previous workout's local cache.
         location.reload();
     });

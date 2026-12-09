@@ -1,4 +1,4 @@
-import api from './firebase.js?v=20261205-attendance';
+import api from './api.js?v=20261209-ten-courts';
 const club=window.badmintonClub, storage=club.storage, $=id=>document.getElementById(id);
 const updatedAtEl=$('viewUpdatedAt'), selector=$('personalPlayer'), enabled=$('personalAlertsEnabled');
 let selectedId=storage.getItem('personalPlayer') || '', previousState=null, currentState=null;
@@ -9,18 +9,24 @@ function renderPlayerList(container,players){
     container.replaceChildren();if(!players.length){container.textContent='없음';return;}
     players.forEach(player=>{const div=document.createElement('div');div.textContent=playerName(player);container.append(div);});
 }
-function renderCourts(container,state,prefix){
-    container.replaceChildren();
-    for(let courtNo=1;courtNo<=4;courtNo++){
-        const court=document.createElement('div'),title=document.createElement('h3');
-        const active=state.activeCourts?.[courtNo]!==false;
-        title.textContent=`${courtNo}코트${active?'':' · 비활성'}`;court.append(title);
-        for(const team of ['A','B']){
-            if(team==='B'){const vs=document.createElement('div');vs.textContent='VS';court.append(vs);}
-            const list=state.players.filter(p=>p.assignedTo===`${prefix}${courtNo}${team}`).sort((a,b)=>(a.assignedOrder||0)-(b.assignedOrder||0));
-            const row=document.createElement('div');row.textContent=list.map(playerName).join(', ') || '-';court.append(row);
-        }
-        container.append(court);
+function renderCourts(container,state){
+    container.replaceChildren();$('viewCourtJump').replaceChildren();
+    for(let courtNo=1;courtNo<=BadmintonState.courtCount(state);courtNo++){
+        const court=document.createElement('article'),title=document.createElement('h3');
+        court.id=`view-court-${courtNo}`;court.className='spectator-court';
+        title.textContent=`${courtNo}번 코트${state.activeCourts?.[courtNo]===false?' · 비활성':''}`;court.append(title);
+        for(const prefix of ['currentCourt','nextCourt']){
+            const panel=document.createElement('section');panel.className=prefix==='currentCourt'?'current-game':'next-game';
+            const heading=document.createElement('h4');heading.textContent=prefix==='currentCourt'?'현재 경기':'다음 경기';panel.append(heading);
+            for(const team of ['A','B']){
+                if(team==='B'){const vs=document.createElement('div');vs.textContent='VS';vs.className='spectator-vs';panel.append(vs);}
+                const row=document.createElement('div');row.className='spectator-team';
+                const list=state.players.filter(p=>p.assignedTo===`${prefix}${courtNo}${team}`).sort((a,b)=>(a.assignedOrder||0)-(b.assignedOrder||0));
+                if(!list.length)row.textContent='배정 대기';
+                list.forEach(p=>{const name=document.createElement('span');name.textContent=playerName(p);row.append(name);});panel.append(row);
+            }court.append(panel);
+        }container.append(court);
+        const link=document.createElement('a');link.href=`#${court.id}`;link.textContent=`${courtNo}번`;$('viewCourtJump').append(link);
     }
 }
 function renderPersonal(state){
@@ -52,7 +58,7 @@ api.getClubMetadata().then(metadata=>{if(metadata){$('spectatorTitle').textConte
 const unsubscribe=api.watchMatchStateFromFirebase((state,metadata={})=>{
     if(!state){previousState=null;currentState=null;renderPersonal({players:[]});$('personalAlertBanner').hidden=true;updatedAtEl.textContent='아직 공개된 경기 데이터가 없습니다.';for(const id of ['viewCurrentGames','viewNextGames','viewWaitingPlayers','viewRestPlayers'])$(id).replaceChildren();return;}
     state={...state,players:Array.isArray(state.players)?state.players:[]};
-    renderCourts($('viewCurrentGames'),state,'currentCourt');renderCourts($('viewNextGames'),state,'nextCourt');
+    renderCourts($('viewCurrentGames'),state);
     renderPlayerList($('viewWaitingPlayers'),state.players.filter(p=>!p.assignedTo));
     renderPlayerList($('viewRestPlayers'),state.players.filter(p=>p.assignedTo==='rest'));
     renderPersonal(state);currentState=state;

@@ -5,7 +5,7 @@
         throw new Error('Invalid club ID');
     }
     const prefix = `badminton:v2:${clubId}:`;
-    const legacyKeys = ['ganghoMemberList', 'selectedPlayers', 'ganghoCourtState', 'ganghoActiveCourts'];
+    const legacyKeys = ['courtCount','ganghoMemberList', 'selectedPlayers', 'ganghoCourtState', 'ganghoActiveCourts'];
     // The original keys remain intact. A marker prevents resurrection after a reset.
     if (clubId === 'gangho' && !localStorage.getItem(prefix + 'legacyCopied')) {
         const backup = {};
