@@ -1,4 +1,4 @@
-import api from './api.js?v=20261209-start-flow';
+import api from './api.js?v=20261209-operator-fixes';
 let currentWorkout = null, currentMatch = null, currentMembers=[], stopAttendance=()=>{}, attendanceGeneration=0;
 const club=window.badmintonClub, $=id=>document.getElementById(id);
 $('spectatorLink').href=club.url('view.html');$('registerLink').href=club.url('register.html');$('courtLink').href=club.url('court.html');

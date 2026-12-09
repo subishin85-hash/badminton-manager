@@ -4,9 +4,9 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>배드민턴 클럽</title>
 <link rel="stylesheet" href="style.css?v=20261209-four-columns">
-<script src="vendor/qrcode-generator-1.4.4.js"></script><script src="qr-tools.js?v=20261209-start-flow"></script>
-<script src="attendance-tools.js?v=20261209-start-flow"></script>
-<script src="club.js?v=20261209-start-flow"></script><script src="state-tools.js?v=20261209-start-flow"></script>
+<script src="vendor/qrcode-generator-1.4.4.js"></script><script src="qr-tools.js?v=20261209-operator-fixes"></script>
+<script src="attendance-tools.js?v=20261209-operator-fixes"></script>
+<script src="club.js?v=20261209-operator-fixes"></script><script src="state-tools.js?v=20261209-operator-fixes"></script>
 </head>
 <body class="home-body">
 <main class="home-container">
@@ -39,5 +39,5 @@
 <p id="attendanceStatus" role="status"></p><div id="attendanceRequests"></div></section>
 <section class="home-card" id="initializePanel" hidden><h2>첫 경기 데이터 설정</h2><p>서버에 새 클럽 경기 기록이 없습니다. 기존 데이터는 삭제하지 않고 새 저장 위치로 복사합니다.</p><button id="importLocalBtn">현재 기기 데이터로 시작</button><button id="importLegacyBtn" hidden>기존 강호클럽 실시간 데이터 가져오기</button></section>
 <section class="home-card" id="createPanel" hidden><h2>다른 클럽 만들기</h2><form id="createClubForm"><label for="newClubCode">새 클럽 코드 (영문 소문자·숫자·하이픈 2~40자)</label><input id="newClubCode" pattern="[a-z0-9][a-z0-9-]{1,39}" required><label for="newClubName">클럽 이름</label><input id="newClubName" maxlength="40" required><button>클럽 만들기</button></form><p>만든 계정이 해당 클럽의 관리자가 됩니다.</p></section>
-</main><script type="module" src="app.js?v=20261209-start-flow"></script>
+</main><script type="module" src="app.js?v=20261209-operator-fixes"></script>
 </body></html>

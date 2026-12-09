@@ -7,8 +7,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>강호클럽 경기 현황</title>
     <link rel="stylesheet" href="style.css?v=20261209-four-columns">
-<script src="club.js?v=20261209-start-flow"></script>
-<script src="state-tools.js?v=20261209-start-flow"></script>
+<script src="club.js?v=20261209-operator-fixes"></script>
+<script src="state-tools.js?v=20261209-operator-fixes"></script>
 </head>
 <body class="view-body">
 
@@ -25,6 +25,7 @@
         <select id="personalPlayer"><option value="">선수를 선택하세요</option></select>
         <label class="alert-toggle"><input id="personalAlertsEnabled" type="checkbox">내 경기 배정·코트 호출 알림 받기</label>
         <p id="personalAssignment" role="status">선수를 선택하면 내 경기 위치가 표시됩니다.</p>
+        <p id="personalPreferenceNotice" role="status" hidden>현재 선택은 적용했습니다. 브라우저에 설정을 저장하지 못해 다음 접속 때 다시 선택해야 할 수 있습니다.</p>
         <div id="personalAlertBanner" class="personal-alert-banner" role="status" aria-live="polite" hidden><p id="personalAlertText"></p><button id="dismissPersonalAlert" type="button">알림 닫기</button></div>
         <p class="view-alert-note">알림은 이 관람 화면이 열려 있을 때 표시됩니다. 화면을 닫거나 잠그면 알림이 보장되지 않습니다.</p>
     </section>
@@ -45,6 +46,6 @@
 </div>
 
 
-<script type="module" src="view.js?v=20261209-start-flow"></script>
+<script type="module" src="view.js?v=20261209-operator-fixes"></script>
 </body>
 </html>

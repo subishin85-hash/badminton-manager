@@ -142,6 +142,7 @@ function saveCourtState() {
     clubStorage.setItem('selectedPlayers', JSON.stringify(players.filter(player => !player.isPlaceholder)));
 }
 let firebaseSaveTimer = null;
+let courtDirty = false, courtSaveGeneration = 0, courtFlushPromise = null;
 
 function getMatchStateForFirebase() {
     return {
@@ -153,23 +154,39 @@ function getMatchStateForFirebase() {
     };
 }
 
-function saveMatchStateToFirebaseSafely() {
-    if (!window.ganghoFirebase || !window.ganghoFirebase.saveMatchStateToFirebase) {
-        return;
-    }
-
-    if (firebaseSaveTimer) {
-        clearTimeout(firebaseSaveTimer);
-    }
-
-    firebaseSaveTimer = setTimeout(() => {
-        window.ganghoFirebase
-            .saveMatchStateToFirebase(getMatchStateForFirebase())
-            .catch((error) => {
-                console.error('Firebase 저장 중 오류가 발생했습니다.', error);
-            });
-    }, 300);
+function flushCourtChanges() {
+    clearTimeout(firebaseSaveTimer);firebaseSaveTimer=null;
+    if(courtFlushPromise)return courtFlushPromise;
+    if(!courtDirty)return window.ganghoFirebase?.flush?.() || Promise.resolve();
+    courtFlushPromise=(async()=>{
+        do{
+            const generation=courtSaveGeneration;
+            clearTimeout(firebaseSaveTimer);firebaseSaveTimer=null;
+            await window.ganghoFirebase.saveMatchStateToFirebase(getMatchStateForFirebase());
+            await window.ganghoFirebase.flush?.();
+            if(generation===courtSaveGeneration)courtDirty=false;
+        }while(courtDirty);
+    })().finally(()=>{courtFlushPromise=null;});
+    return courtFlushPromise;
 }
+window.flushCourtChanges=flushCourtChanges;
+window.courtHasPendingChanges=()=>courtDirty || !!courtFlushPromise;
+function saveMatchStateToFirebaseSafely() {
+    if(!window.ganghoFirebase?.saveMatchStateToFirebase)return;
+    courtDirty=true;courtSaveGeneration++;
+    clearTimeout(firebaseSaveTimer);
+    firebaseSaveTimer=setTimeout(()=>{
+        firebaseSaveTimer=null;
+        flushCourtChanges().catch(error=>console.error('Firebase 저장 중 오류가 발생했습니다.',error));
+    },300);
+}
+function validCourtAssignments(changes) {
+    const proposed=players.map(player=>changes.has(player.id)?{...player,assignedTo:changes.get(player.id)}:player);
+    if(!BadmintonState.hasDuplicateCourtAssignments(proposed))return true;
+    alert('같은 선수를 현재 경기 또는 다음 경기의 두 자리에 중복 배정할 수 없습니다. 원본과 복사 선수의 위치를 확인해주세요.');
+    return false;
+}
+
 function loadCourtState() {
     const savedCourtState = clubStorage.getItem(COURT_STATE_KEY);
 
@@ -388,6 +405,8 @@ function createAssignedPlayerButton(player) {
         event.stopPropagation();
 
         if (selectedPlayers.length === 1 && selectedPlayer && selectedPlayer.id !== player.id) {
+            if(!validCourtAssignments(new Map([[selectedPlayer.id,player.assignedTo],[player.id,selectedPlayer.assignedTo]])))return;
+            saveUndoState();
             const tempAssignedTo = selectedPlayer.assignedTo;
             const tempAssignedOrder = selectedPlayer.assignedOrder;
 
@@ -489,88 +508,31 @@ function renderRestPlayers() {
 
 assignableAreas.forEach((area) => {
     area.addEventListener('click', () => {
+        const courtNo=getCourtNoFromAreaId(area.id);
+        if(courtNo && !isCourtActive(courtNo)){alert(`${courtNo}코트는 비활성 상태입니다.`);return;}
+        if(!selectedPlayers.length){alert('먼저 선수를 선택해주세요.');return;}
+        const selectedIds=new Set(selectedPlayers.map(p=>p.id)), changes=new Map();
+        const targets=selectedPlayers.length>=3?[area.id.slice(0,-1)+'A',area.id.slice(0,-1)+'B']:[area.id];
+        let index=0;
+        for(const target of targets){
+            const slots=2-players.filter(p=>p.assignedTo===target&&!selectedIds.has(p.id)).length;
+            for(let slot=0;slot<slots && index<selectedPlayers.length;slot++)changes.set(selectedPlayers[index++].id,target);
+        }
+        if(!changes.size){alert('한 팀에는 최대 2명까지만 배정할 수 있습니다.');return;}
+        if(!validCourtAssignments(changes))return;
         saveUndoState();
-        const courtNo = getCourtNoFromAreaId(area.id);
-
-if (courtNo && !isCourtActive(courtNo)) {
-    alert(`${courtNo}코트는 비활성 상태입니다.`);
-    return;
-}
-        if (selectedPlayers.length === 0) {
-            alert('먼저 선수를 선택해주세요.');
-            return;
+        for(const player of players)if(changes.has(player.id)){
+            player.assignedTo=changes.get(player.id);player.assignedOrder=++assignmentCounter;
         }
-
-        if (selectedPlayers.length >= 3) {
-            const courtBaseId = area.id.slice(0, -1);
-            const teamAId = `${courtBaseId}A`;
-            const teamBId = `${courtBaseId}B`;
-
-            const teamAPlayers = players.filter(player => player.assignedTo === teamAId);
-            const teamBPlayers = players.filter(player => player.assignedTo === teamBId);
-
-            const teamAAvailableSlots = 2 - teamAPlayers.length;
-            const teamBAvailableSlots = 2 - teamBPlayers.length;
-            const totalAvailableSlots = teamAAvailableSlots + teamBAvailableSlots;
-
-            if (totalAvailableSlots <= 0) {
-                alert('이 코트에는 더 이상 선수를 배정할 수 없습니다.');
-                return;
-            }
-
-            const playersToAssign = selectedPlayers.slice(0, totalAvailableSlots);
-            const playersForTeamA = playersToAssign.slice(0, teamAAvailableSlots);
-            const playersForTeamB = playersToAssign.slice(teamAAvailableSlots, teamAAvailableSlots + teamBAvailableSlots);
-
-            playersForTeamA.forEach((player) => {
-                player.assignedTo = teamAId;
-
-                if (!player.assignedOrder) {
-                    player.assignedOrder = ++assignmentCounter;
-                }
-            });
-
-            playersForTeamB.forEach((player) => {
-                player.assignedTo = teamBId;
-
-                if (!player.assignedOrder) {
-                    player.assignedOrder = ++assignmentCounter;
-                }
-            });
-
-            clearSelectedPlayers();
-            renderAll();
-            return;
-        }
-
-        const assignedPlayers = players.filter(player => player.assignedTo === area.id);
-        const availableSlots = 2 - assignedPlayers.length;
-
-        if (availableSlots <= 0) {
-            alert('한 팀에는 최대 2명까지만 배정할 수 있습니다.');
-            return;
-        }
-
-        const playersToAssign = selectedPlayers.slice(0, availableSlots);
-
-        playersToAssign.forEach((player) => {
-            player.assignedTo = area.id;
-
-            if (!player.assignedOrder) {
-                player.assignedOrder = ++assignmentCounter;
-            }
-        });
-
-        clearSelectedPlayers();
-        renderAll();
+        clearSelectedPlayers();renderAll();
     });
 });
 
 restPlayers.addEventListener('click', () => {
-    saveUndoState();
     if (selectedPlayers.length === 0) {
         return;
     }
+    saveUndoState();
 
     selectedPlayers.forEach((player) => {
         player.assignedTo = 'rest';
@@ -643,7 +605,6 @@ if (waitingBox) {
 
 if (createPlaceholderBtn) {
     createPlaceholderBtn.addEventListener('click', () => {
-        saveUndoState();
         if (!selectedPlayer) {
             alert('현재 경기 중인 선수를 먼저 선택해주세요.');
             return;
@@ -663,6 +624,7 @@ if (createPlaceholderBtn) {
             return;
         }
 
+        saveUndoState();
         players.push({
             id: newPlayerId(),
             originalPlayerId: selectedPlayer.originalPlayerId || selectedPlayer.id,
@@ -685,10 +647,9 @@ if (createPlaceholderBtn) {
 
 if (editPlayersBtn) {
     editPlayersBtn.addEventListener('click', async () => {
-        clearTimeout(firebaseSaveTimer);
         try {
-            await window.ganghoFirebase.saveMatchStateToFirebase(getMatchStateForFirebase());
-            await window.ganghoFirebase.flush();
+            stopPendingSpeech();
+            await flushCourtChanges();
             const target=new URL(window.badmintonClub.url('register.html'));target.searchParams.set('return','court');location.href=target.href;
         } catch (error) { alert('저장을 완료하지 못했습니다. 백업을 받은 뒤 새로고침해주세요.'); }
     });
@@ -863,12 +824,13 @@ if (autoAssignCancelBtn) {
 }
 if (clearNextGamesBtn) {
     clearNextGamesBtn.addEventListener('click', () => {
-        saveUndoState();
+        if(!players.some(p=>p.assignedTo?.startsWith('nextCourt')))return;
         const confirmClear = confirm('다음 경기 배정을 모두 초기화할까요?');
 
         if (!confirmClear) {
             return;
         }
+        saveUndoState();
 
         players.forEach((player) => {
             if (player.assignedTo && player.assignedTo.startsWith('nextCourt')) {
@@ -882,43 +844,26 @@ if (clearNextGamesBtn) {
     });
 }
 courtActiveButtons.forEach((button) => {
-    button.addEventListener('click', (event) => {
+    button.addEventListener('click',event=>{
         event.stopPropagation();
+        const courtNo=button.dataset.court,willBeActive=!isCourtActive(courtNo);
+        if(!willBeActive && !confirm(`${courtNo}코트를 비활성화할까요? 해당 코트의 현재/다음 경기 선수는 대기칸으로 이동합니다.`))return;
         saveUndoState();
-
-        const courtNo = button.dataset.court;
-        const willBeActive = !isCourtActive(courtNo);
-
-        if (!willBeActive) {
-            const confirmInactive = confirm(`${courtNo}코트를 비활성화할까요? 해당 코트의 현재/다음 경기 선수는 대기칸으로 이동합니다.`);
-
-            if (!confirmInactive) {
-                return;
+        if(!willBeActive)for(const player of players){
+            if([`currentCourt${courtNo}A`,`currentCourt${courtNo}B`,`nextCourt${courtNo}A`,`nextCourt${courtNo}B`].includes(player.assignedTo)){
+                player.assignedTo=null;player.assignedOrder=null;
             }
-
-            players.forEach((player) => {
-                if (player.assignedTo === `currentCourt${courtNo}A` ||
-                    player.assignedTo === `currentCourt${courtNo}B` ||
-                    player.assignedTo === `nextCourt${courtNo}A` ||
-                    player.assignedTo === `nextCourt${courtNo}B`) {
-                    player.assignedTo = null;
-                    player.assignedOrder = null;
-                }
-            });
         }
-
-        activeCourts[courtNo] = willBeActive;
-        clearSelectedPlayers();
-        renderAll();
+        activeCourts[courtNo]=willBeActive;clearSelectedPlayers();renderAll();
     });
 });
+
 if (resetWorkoutBtn) {
     resetWorkoutBtn.textContent='오늘 운동 설정';
     resetWorkoutBtn.addEventListener('click',async()=>{
-        clearTimeout(firebaseSaveTimer);
         try{
-            await window.ganghoFirebase.saveMatchStateToFirebase(getMatchStateForFirebase());
-            await window.ganghoFirebase.flush();
+            stopPendingSpeech();
+            await flushCourtChanges();
             location.href=window.badmintonClub.url('index.html');
         }catch(error){alert('저장을 완료하지 못했습니다. 연결 상태를 확인해주세요.');}
     });
@@ -979,13 +924,22 @@ callCourtButtons.forEach((button) => {
 });
 
 finishButtons.forEach((button) => {
-    button.addEventListener('click', () => {
+    let lastFinishAt=0;
+    button.addEventListener('click', async event => {
+        const courtNo=button.dataset.court,now=Date.now();
+        if(button.disabled || event.detail>1 || now-lastFinishAt<800)return;
+        if(!isCourtActive(courtNo)){alert(`${courtNo}코트는 비활성 상태입니다.`);return;}
+        const nextPrefix=`nextCourt${courtNo}`,currentPrefix=`currentCourt${courtNo}`;
+        if(!players.some(p=>[currentPrefix+'A',currentPrefix+'B',nextPrefix+'A',nextPrefix+'B'].includes(p.assignedTo)))return;
+        const promotion=new Map();
+        for(const player of players){
+            if(player.assignedTo===currentPrefix+'A'||player.assignedTo===currentPrefix+'B')promotion.set(player.id,null);
+            else if(player.assignedTo===nextPrefix+'A'||player.assignedTo===nextPrefix+'B')promotion.set(player.id,player.assignedTo.replace('nextCourt','currentCourt'));
+        }
+        if(!validCourtAssignments(promotion))return;
+        lastFinishAt=now;button.disabled=true;
+        try {
         saveUndoState();
-        const courtNo = button.dataset.court;
-        if (!isCourtActive(courtNo)) {
-        alert(`${courtNo}코트는 비활성 상태입니다.`);
-        return;
-}
         const replacedCurrentPlayerNames = new Set();
         const endedGameCounts = new Map();
 
@@ -1043,6 +997,9 @@ finishButtons.forEach((button) => {
             pendingSpeechTimeout = null;
             speakCourtPlayers(courtNo);
         }, 100);
+        await flushCourtChanges();
+        } catch(error){console.error('경기 종료 저장 실패',error);}
+        finally{setTimeout(()=>{button.disabled=false;},Math.max(0,800-(Date.now()-now)));}
     });
 });
 

@@ -41,7 +41,18 @@
     }
     function courtCount(state) { const n=state?.courtCount; return Number.isInteger(n)&&n>=1&&n<=10?n:4; }
     function activeCourts(count) { return Object.fromEntries(Array.from({length:count},(_,i)=>[i+1,true])); }
-    const api={courtCount,activeCourts,mergeParticipants,normalizePlayers,personId,assignment,personalAlerts};
+    function hasDuplicateCourtAssignments(players) {
+        const occupied=new Set();
+        for(const player of players){
+            const phase=String(player.assignedTo || '').match(/^(current|next)Court\d+[AB]$/)?.[1];
+            if(!phase)continue;
+            const key=phase+':'+personId(player);
+            if(occupied.has(key))return true;
+            occupied.add(key);
+        }
+        return false;
+    }
+    const api={courtCount,activeCourts,hasDuplicateCourtAssignments,mergeParticipants,normalizePlayers,personId,assignment,personalAlerts};
     root.BadmintonState=api;
     if(typeof module!=='undefined')module.exports=api;
 })(globalThis);
