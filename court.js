@@ -889,7 +889,6 @@ function speakCourtPlayers(courtNo) {
     const courtPlayerNames = getCourtPlayerNames(courtNo);
 
     if (courtPlayerNames.length === 0) {
-        alert(`${courtNo}코트에 배정된 선수가 없습니다.`);
         return;
     }
 
