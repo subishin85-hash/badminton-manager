@@ -109,7 +109,7 @@ const courtCards=document.getElementById('courtCards');
 const courtLayout=document.querySelector('.court-layout');
 courtLayout.dataset.courtCount=String(courtCount);
 courtLayout.classList.toggle('single-court-row',courtCount<=5);
-courtLayout.style.setProperty('--court-columns',String(courtCount<=5?courtCount:4));
+courtLayout.style.setProperty('--court-columns',String(courtCount<=5?courtCount:courtCount>=9?5:4));
 let fitFrame;
 function fitCourtRow(){
     cancelAnimationFrame(fitFrame);
