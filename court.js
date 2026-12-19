@@ -395,7 +395,10 @@ function createAssignedPlayerButton(player) {
     const playerBtn = document.createElement('button');
     playerBtn.type = 'button';
     playerBtn.className = 'court-player-btn assigned-player-btn';
-    playerBtn.textContent = getPlayerDisplayName(player);
+    const name=document.createElement('span');name.className='assigned-player-name';name.textContent=player.name;
+    const detail=document.createElement('span');detail.className='assigned-player-detail';detail.textContent=`${player.grade?' · '+player.grade:''} (${player.gamesPlayed || 0})`;
+    playerBtn.append(name,detail);
+    playerBtn.title=getPlayerDisplayName(player);
 
     if (isPlayerSelected(player)) {
         playerBtn.classList.add('selected-player');

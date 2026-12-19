@@ -1079,3 +1079,35 @@ button:disabled { opacity: .6; cursor: wait; }
  .court-pair .game-phase{font-size:20px}
 }
 @media(min-width:1600px){.court-pair .assigned-player-btn{font-size:26px}.court-pair .court-field{min-height:240px}}
+
+.assigned-player-name,.assigned-player-detail{display:block}
+.assigned-player-detail{font-size:16px;line-height:1.2}
+@media(min-width:1100px){
+ .court-layout{gap:10px;padding:10px 12px}
+ .court-layout>.court-title-bar{gap:8px}
+ .court-title-bar h1{min-height:44px;padding:6px 12px;font-size:28px}
+ .court-title-bar button,.selected-count-box{min-height:40px;padding:8px 12px}
+ .court-layout>.workout-lifecycle{padding:6px 12px}
+ .court-layout>.workout-lifecycle>button{padding:8px 14px;min-height:40px}
+ .court-main-area{display:grid;grid-template-columns:auto 1fr;gap:8px;align-content:start}
+ .court-jump{margin:0;gap:4px}
+ .court-jump a{min-height:40px;padding:6px 8px}
+ .court-actions{justify-content:flex-end;align-items:start}
+ .court-actions button{margin:0;min-height:40px;padding:8px 12px}
+ .paired-courts{grid-column:1 / -1;grid-template-columns:repeat(var(--court-columns,4),minmax(0,1fr));gap:10px}
+ .single-court-row{min-height:0}
+ .single-court-row .court-pair{height:var(--court-card-height,560px);min-height:460px;display:grid;grid-template-rows:44px 22px minmax(0,1fr)40px 22px minmax(0,1fr);gap:4px;padding:8px;box-sizing:border-box}
+ .single-court-row .badminton-court{display:contents}
+ .single-court-row .court-pair-heading{display:flex;flex-wrap:nowrap;min-height:0;margin:0;font-size:20px;gap:4px}
+ .single-court-row .court-active-btn,.single-court-row .icon-call-btn{min-width:36px;min-height:36px;padding:5px;font-size:15px}
+ .single-court-row .court-pair .game-phase{margin:0;font-size:18px;line-height:22px}
+ .single-court-row .court-pair .court-field{height:100%;min-height:0;grid-template-rows:minmax(0,1fr)18px minmax(0,1fr)}
+ .single-court-row .court-team-area{min-height:0;padding:4px;gap:4px}
+ .single-court-row .assigned-player-btn{min-height:44px;padding:4px 2px;font-size:22px;line-height:1.15}
+ .single-court-row .court-pair .finish-game-btn{margin:0;min-height:40px;padding:6px 2px;font-size:15px}
+ .single-court-row .right-area{max-height:var(--court-side-height,700px);overflow:auto;overscroll-behavior:contain;position:static}
+ .single-court-row .side-box{flex-shrink:0}
+ .single-court-row[data-court-count="5"] .assigned-player-btn{font-size:20px}
+ .single-court-row[data-court-count="5"] .court-pair-heading{font-size:18px}
+}
+@media(min-width:1600px){.single-court-row .assigned-player-btn,.single-court-row[data-court-count="5"] .assigned-player-btn{font-size:26px}.single-court-row .assigned-player-detail{font-size:18px}}

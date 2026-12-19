@@ -1,4 +1,4 @@
-import api from './api.js?v=20261209-workout-end';
+import api from './api.js?v=20261219-court-fit';
 const club=window.badmintonClub;
 const workspace=document.querySelector('.court-layout, .register-container');
 document.getElementById('adminGateNotice')?.remove();
@@ -53,10 +53,10 @@ try {
             storage.setItem('lastCourtCall',JSON.stringify(data.state.call || null));
             window.clubInitialState=data.state;
             document.querySelectorAll('[data-club-title]').forEach(el=>el.textContent=access.metadata.name + (el.dataset.clubTitle || ''));
-            const script=document.createElement('script');script.src=document.body.classList.contains('court-body')?'court.js?v=20261209-workout-end':'register.js?v=20261209-workout-end';
+            const script=document.createElement('script');script.src=document.body.classList.contains('court-body')?'court.js?v=20261219-court-fit':'register.js?v=20261219-court-fit';
             await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.body.append(script);});
             workspace.hidden=false;workspace.inert=false;status.textContent='서버 최신 데이터 연결 완료';
-            if(document.body.classList.contains('court-body'))await setupWorkoutLifecycle();
+            if(document.body.classList.contains('court-body')){setupCourtLayout();await setupWorkoutLifecycle();}
             else {const workout=await api.getWorkout();if(workout?.ended){document.getElementById('completeBtn').disabled=true;status.textContent='오늘 운동이 종료되었습니다. 회원 정보 수정은 가능하며, 참석자 저장은 클럽 홈에서 다음 운동을 시작하거나 운동을 다시 연 뒤 진행해주세요.';}}
             api.onAuth(user=>{if(user?.uid!==access.uid)lock('로그인 상태가 변경됐습니다. 클럽 홈에서 다시 로그인해주세요.');});
         }
@@ -101,4 +101,30 @@ async function setupWorkoutLifecycle(){
     }
     dialog.addEventListener('close',()=>{if(dialog.returnValue==='end')change(true);});
     reopen.onclick=()=>{if(confirm('운동을 다시 열까요? 경기 횟수는 유지하고 코트 배정은 대기로 돌립니다. 참석 신청은 마감 상태로 유지됩니다.'))change(false);};
+}
+
+function setupCourtLayout(){
+const courtCount=BadmintonState.courtCount(window.clubInitialState);
+const courtCards=document.getElementById('courtCards');
+const courtLayout=document.querySelector('.court-layout');
+courtLayout.dataset.courtCount=String(courtCount);
+courtLayout.classList.toggle('single-court-row',courtCount<=5);
+courtLayout.style.setProperty('--court-columns',String(courtCount<=5?courtCount:4));
+let fitFrame;
+function fitCourtRow(){
+    cancelAnimationFrame(fitFrame);
+    fitFrame=requestAnimationFrame(()=>{
+        if(courtLayout.hidden)return;
+        const height=window.visualViewport?.height || innerHeight;
+        courtLayout.style.setProperty('--court-card-height',Math.max(460,Math.floor(height-courtCards.getBoundingClientRect().top-12))+'px');
+        const side=document.querySelector('.right-area');
+        courtLayout.style.setProperty('--court-side-height',Math.max(300,Math.floor(height-side.getBoundingClientRect().top-12))+'px');
+    });
+}
+window.addEventListener('resize',fitCourtRow);
+window.visualViewport?.addEventListener('resize',fitCourtRow);
+const fitObserver=new ResizeObserver(fitCourtRow);
+for(const node of document.querySelectorAll('.court-title-bar,.workout-lifecycle,.club-toolbar'))fitObserver.observe(node);
+
+fitCourtRow();
 }
