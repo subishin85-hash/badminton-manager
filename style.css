@@ -902,7 +902,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid #1565c0; outline
 .player-entry .field-label { flex-direction: column; align-items: stretch; }
 .search-input, #completeBtn { max-width: 100%; }
 .court-body { width: 100%; }
-.court-layout { width: 100%; min-height: 100vh; grid-template-columns: minmax(0,1fr) 230px; grid-template-rows: auto 1fr; gap: 18px; padding: 16px; align-items: start; }
+.court-layout { width: 100%; min-height: 100vh; grid-template-columns: minmax(0,1fr) 230px; grid-template-rows: auto auto 1fr; gap: 18px; padding: 16px; align-items: start; }
 .court-title-bar { grid-column: 1 / -1; grid-row: auto; flex-wrap: wrap; gap: 10px; justify-content: flex-start; }
 .court-title-bar h1 { width: 100%; height: auto; min-height: 64px; padding: 14px; font-size: clamp(24px,3vw,40px); letter-spacing: normal; text-align: center; }
 .court-title-bar button, .selected-count-box { position: static; transform: none; height: auto; min-height: 46px; padding: 10px 14px; font-size: 16px; z-index: auto; margin: 0; }
@@ -1057,7 +1057,7 @@ button:disabled { opacity: .6; cursor: wait; }
 /* Keep four-column controls aligned and names readable on compact desktop/tablet screens. */
 @media (min-width:1100px) and (max-width:1399px) {
  .court-pair-heading { display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px;min-height:64px;font-size:20px; }
- .court-pair .court-team-area {grid-template-columns:minmax(0,1fr);}
+ .court-pair .court-team-area {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 
 .workout-lifecycle{margin:12px 16px;padding:14px;border:1px solid #b8c9dc;border-radius:12px;background:#edf4fb;color:#16324f}.workout-lifecycle button{padding:12px 18px;margin:4px;border-radius:8px}#endWorkoutBtn{background:#b42318;color:white}#endWorkoutDialog{max-width:520px;width:calc(100% - 48px);border:0;border-radius:16px;padding:24px}#endWorkoutDialog::backdrop{background:#0008}#endWorkoutDialog button{padding:12px;margin:12px 4px 0}#endWorkoutDialog label{display:flex;gap:10px;align-items:center}
@@ -1068,3 +1068,14 @@ button:disabled { opacity: .6; cursor: wait; }
 .court-layout>.right-area{grid-row:3}
 .court-main-area[inert] button,.right-area[inert] button{opacity:.5;cursor:default}
 @media(max-width:1099px){.court-layout>.right-area{grid-row:3}.court-layout>.court-main-area{grid-row:4}}
+
+/* Size the workout row to its contents; spare height belongs below the courts. */
+.court-layout>.workout-lifecycle{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;padding:12px 14px}
+.court-layout>.workout-lifecycle>p{margin:0;line-height:1.5}
+.court-layout>.workout-lifecycle>button{margin:0}
+@media(min-width:700px){
+ .court-pair .court-field{min-height:220px}
+ .court-pair .assigned-player-btn{font-size:22px;min-height:54px;line-height:1.35}
+ .court-pair .game-phase{font-size:20px}
+}
+@media(min-width:1600px){.court-pair .assigned-player-btn{font-size:26px}.court-pair .court-field{min-height:240px}}
