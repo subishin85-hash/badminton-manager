@@ -85,7 +85,7 @@ exports.syncAutomationRoster=onDocumentWritten({document:'clubs/{club}/matches/c
   const state=engine.data(),source=match.data();
   if(state.status!=='open'||workout.data().id!==state.sessionId||(source.revision || 0)<=(state.lastRosterRevision || 0))return;
   const players=Engine.legacyRoster(source,members.exists?members.data().members:[]).players;
-  const result=Engine.apply(state,{type:'SYNC_ROSTER',players,sourceRevision:source.revision,sessionId:state.sessionId,expectedRevision:state.revision},{uid:'system-roster-sync',role:'admin'},now);
+  const result=Engine.apply(state,{type:'SYNC_ROSTER',players,authoritative:true,sourceRevision:source.revision,sessionId:state.sessionId,expectedRevision:state.revision},{uid:'system-roster-sync',role:'admin'},now);
   if(result.changed){tx.set(db.doc(`${base}/automation/current`),result.state);tx.set(db.doc(`${base}/automationView/current`),Engine.publicState(result.state));}
  },{maxAttempts:10});
 });

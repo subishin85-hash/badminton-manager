@@ -137,6 +137,13 @@
    case 'SYNC_ROSTER':{
     check(Array.isArray(command.players)&&command.players.length<=500,'참석 명단을 확인해주세요.');
     for(const input of command.players){const fresh=profile(input,now),p=byId(s,fresh.id);if(p){if(p.grade!==fresh.grade||p.gender!==fresh.gender)removeQueuedPlayer(s,p.id,now,actor);Object.assign(p,{name:fresh.name,grade:fresh.grade,gender:fresh.gender});}else{check(s.players.length<500,'참가자는 최대 500명입니다.');s.players.push(fresh);}}
+    if(command.authoritative){
+     const incoming=new Set(command.players.map(p=>p.id)),busy=playingIds(s);
+     for(const p of s.players){
+      if(incoming.has(p.id)){if(!p.present||p.leaveAfterGame){p.present=true;p.leaveAfterGame=false;p.waitingSince=now;}}
+      else if(p.present){removeQueuedPlayer(s,p.id,now,actor);if(busy.has(p.id))p.leaveAfterGame=true;else p.present=false;}
+     }
+    }
     if(Number.isInteger(command.sourceRevision))s.lastRosterRevision=command.sourceRevision;
     break;
    }
