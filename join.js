@@ -1,6 +1,6 @@
-import api from './api.js?v=20261219-court-fit';
+import api from './api.js?v=20261221-auto';
 const club=window.badmintonClub,$=id=>document.getElementById(id);
-$('joinViewLink').href=club.url('view.html');$('joinHomeLink').href=club.url('index.html');
+$('joinViewLink').href=club.url('view.html');$('joinViewLink').textContent='내 경기 확인 / 경기 종료';$('joinHomeLink').href=club.url('index.html');
 for(const [id,values] of [['joinAge',BadmintonAttendance.ages],['joinGrade',BadmintonAttendance.grades]]){
     for(const value of ['',...values]){const option=document.createElement('option');option.value=value;option.textContent=value || '선택해주세요';$(id).append(option);}
 }

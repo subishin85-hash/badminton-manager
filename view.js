@@ -1,4 +1,4 @@
-import api from './api.js?v=20261219-court-fit';
+import api from './api.js?v=20261221-auto';
 const club=window.badmintonClub, storage=club.storage, $=id=>document.getElementById(id);
 const updatedAtEl=$('viewUpdatedAt'), selector=$('personalPlayer'), enabled=$('personalAlertsEnabled');
 function readPreference(key){try{return storage.getItem(key);}catch{return null;}}

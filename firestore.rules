@@ -46,6 +46,12 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['role']) && request.resource.data.role == 'admin';
         allow update, delete: if false;
       }
+      // Automation writes are server-only; no participant gets raw edit access.
+      match /automationBackups/{id} {allow get, list: if isAdmin(club); allow write: if false;}
+      match /automation/current {allow get: if isAdmin(club); allow list, write: if false;}
+      match /automationView/current {allow get: if true; allow list, write: if false;}
+      match /automationReceipts/{id} {allow read, write: if false;}
+      match /automationHistory/{id} {allow get, list: if isAdmin(club); allow write: if false;}
       match /matches/current {
         allow get: if true;
         allow list: if false;
