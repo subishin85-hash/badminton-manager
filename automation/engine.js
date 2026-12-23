@@ -61,8 +61,9 @@
  function describe(s){
   const missing=s.players.filter(p=>available(p)&&!p.grade).length;
   const missingGender=s.players.filter(p=>eligible(p)&&s.conditions.type!=='any'&&!p.gender).length;
-  const blocked=s.queue.filter(g=>!s.courts.some(c=>c.active&&!c.game&&ready(s,g,c.no))).length;
-  s.notice=s.status==='ended'?'오늘 운동이 종료되었습니다.':`${s.auto?'자동 운영 중':'자동 운영 일시정지'} · 진행 ${currentGames(s).length}경기 · 다음 ${s.queue.length}경기${blocked?' · 대기 조건 확인 '+blocked+'경기':''}${missing?' · 급수 미지정 '+missing+'명':''}${missingGender?' · 성별 미지정 '+missingGender+'명':''}`;
+  const blocked=s.queue.filter(g=>!s.courts.some(c=>c.active&&ready(s,g,c.no))).length;
+  const readyWaiting=s.queue.length-blocked;
+  s.notice=s.status==='ended'?'오늘 운동이 종료되었습니다.':`${s.auto?'자동 운영 중':'자동 운영 일시정지'} · 진행 ${currentGames(s).length}경기 · 다음 ${s.queue.length}경기${readyWaiting?' · 출전 준비 완료 '+readyWaiting+'경기':''}${blocked?' · 선수 경기 종료/복귀 대기 '+blocked+'경기':''}${missing?' · 급수 미지정 '+missing+'명':''}${missingGender?' · 성별 미지정 '+missingGender+'명':''}`;
  }
  function removeQueuedPlayer(s,id,now,actor){
   const removed=s.queue.filter(g=>g.players.includes(id));
@@ -99,8 +100,9 @@
    if(old){authorizeFinish(actor,old);return {state:original,changed:false,result:'already-finished'};}
   }
   if(command.type!=='FINISH' && command.expectedRevision!==original.revision)fail('aborted','다른 기기에서 변경했습니다. 최신 화면에서 다시 시도해주세요.');
-  if(original.status==='ended' && command.type!=='REOPEN')fail('failed-precondition','종료된 운동입니다.');
+  if(original.status==='ended' && !(['REOPEN','WORKOUT_META','RESIZE_COURTS','ADJUST_COUNT'].includes(command.type)||command.type==='SYNC_ROSTER'&&command.profilesOnly===true))fail('failed-precondition','종료된 운동입니다.');
   const s=clone(original);let result='ok';
+  if(!['FINISH','PAUSE','UNDO_FINISH'].includes(command.type))delete s.finishUndo;
   switch(command.type){
    case 'AUTO_ON':s.auto=true;break;
    case 'PAUSE':s.auto=false;break;
@@ -109,7 +111,26 @@
    case 'FINISH':{
     const court=s.courts.find(c=>c.game?.id===command.gameId);
     if(!court)fail('failed-precondition','현재 진행 중인 경기가 아닙니다. 화면을 갱신해주세요.');
-    authorizeFinish(actor,court.game);finish(s,court.game,court,now,actor);break;
+    authorizeFinish(actor,court.game);
+    const before=clone(original);delete before.finishUndo;
+    s.finishUndo={gameId:court.game.id,at:now,expiresAt:now+120000,before};
+    finish(s,court.game,court,now,actor);break;
+   }
+   case 'UNDO_FINISH':{
+    const undo=original.finishUndo;
+    check(undo&&undo.before&&undo.gameId===command.gameId&&undo.guardRevision===original.revision&&now<=undo.expiresAt,'이 종료는 복구할 수 없습니다. 이후 작업이 있거나 2분이 지났습니다. 경기 횟수 정정을 이용해주세요.');
+    const completed=original.history.find(g=>g.id===undo.gameId&&g.status==='completed');
+    check(completed,'종료 기록을 찾을 수 없습니다.');
+    const audit=clone(original.audit),revision=original.revision,counter=original.nextGame;
+    Object.assign(s,clone(undo.before));delete s.finishUndo;s.audit=audit;s.revision=revision;s.nextGame=Math.max(counter,s.nextGame);s.auto=false;
+    const replacements={};for(const g of [...currentGames(s),...s.queue]){const old=g.id;g.id=`${s.sessionId}-g${s.nextGame++}`;replacements[old]=g.id;}
+    s.history.push({...clone(completed),status:'reverted',reversedAt:now,reopenedAs:replacements[undo.gameId]});s.history=s.history.slice(-100);
+    record(s,{type:'finish-restored',gameId:undo.gameId,replacements,at:now,uid:actor.uid});result='finish-restored';break;
+   }
+   case 'WORKOUT_META':{
+    check(typeof command.name==='string'&&command.name.trim().length>0&&command.name.trim().length<=60,'운동 이름을 확인해주세요.');
+    check(typeof command.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(command.date),'운동 날짜를 확인해주세요.');
+    s.name=command.name.trim();s.date=command.date;break;
    }
    case 'CONFIG':{
     check(!s.auto,'설정 변경 전 자동 운영을 일시정지해주세요.');
@@ -136,7 +157,7 @@
    }
    case 'SYNC_ROSTER':{
     check(Array.isArray(command.players)&&command.players.length<=500,'참석 명단을 확인해주세요.');
-    for(const input of command.players){const fresh=profile(input,now),p=byId(s,fresh.id);if(p){if(p.grade!==fresh.grade||p.gender!==fresh.gender)removeQueuedPlayer(s,p.id,now,actor);Object.assign(p,{name:fresh.name,grade:fresh.grade,gender:fresh.gender});}else{check(s.players.length<500,'참가자는 최대 500명입니다.');s.players.push(fresh);}}
+    for(const input of command.players){const fresh=profile(input,now),p=byId(s,fresh.id);if(command.profilesOnly&&!p)continue;if(p){if(p.grade!==fresh.grade||p.gender!==fresh.gender)removeQueuedPlayer(s,p.id,now,actor);Object.assign(p,{name:fresh.name,grade:fresh.grade,gender:fresh.gender});}else{check(s.players.length<500,'참가자는 최대 500명입니다.');s.players.push(fresh);}}
     if(command.authoritative){
      const incoming=new Set(command.players.map(p=>p.id)),busy=playingIds(s);
      for(const p of s.players){
@@ -176,6 +197,7 @@
     s.auto=false;s.courts=s.courts.filter(c=>c.no<=command.count);
     while(s.courts.length<command.count)s.courts.push({no:s.courts.length+1,active:true,game:null});
     for(const g of s.queue)if(g.pinnedCourt>command.count)g.pinnedCourt=null;
+    while(s.queue.length>s.courts.filter(c=>c.active).length)archiveGame(s,s.queue.pop(),'cancelled',now,actor);
     break;
    }
    case 'COURT_ACTIVE':{
@@ -196,10 +218,10 @@
   }
   maintenance(s,now);invariant(s);
   if(JSON.stringify(s)===JSON.stringify(original))return {state:original,changed:false,result};
-  s.revision++;s.updatedAt=now;record(s,{type:command.type,at:now,uid:actor.uid,gameId:command.gameId || null});
+  s.revision++;s.updatedAt=now;if(s.finishUndo)s.finishUndo.guardRevision=s.revision;record(s,{type:command.type,at:now,uid:actor.uid,gameId:command.gameId || null});
   return {state:s,changed:true,result};
  }
- function publicState(state){const s=clone(state);delete s.audit;for(const g of s.history)delete g.endedBy;return s;}
+ function publicState(state){const s=clone(state);delete s.audit;delete s.finishUndo;if(state.finishUndo)s.undoFinish={gameId:state.finishUndo.gameId,expiresAt:state.finishUndo.expiresAt};for(const g of s.history)delete g.endedBy;return s;}
  function diagnostics(s){
   const busy=playingIds(s);return s.queue.map((g,index)=>({id:g.id,position:index+1,ready:g.players.every(id=>available(byId(s,id))&&!busy.has(id)),busy:g.players.filter(id=>busy.has(id)).length,pinnedCourt:g.pinnedCourt}));
  }

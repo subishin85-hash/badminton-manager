@@ -155,7 +155,7 @@ async function openWorkout(name, date, courtCount = 4, options = {}) {
                 return area && Number(area[1])>courtCount;
             }))throw inputError('줄이려는 코트에 배정된 선수가 있습니다. 해당 코트의 선수를 먼저 대기로 이동해주세요.');
             const players = sameDay ? state.players : options.keepParticipants
-                ? state.players.filter(p=>!p.isPlaceholder).map(p=>({...p,gamesPlayed:0,assignedTo:null,assignedOrder:null})) : [];
+                ? state.players.filter(p=>!p.isPlaceholder).map(p=>({...p,gamesPlayed:0,assignedTo:null,assignedOrder:null,present:true,rest:false,restAfterGame:false,leaveAfterGame:false})) : [];
             const activeCourts = Object.fromEntries(Array.from({length:courtCount},(_,i)=>[i+1,sameDay ? state.activeCourts?.[i+1]!==false : true]));
             const next={players,courtCount,activeCourts,call:sameDay ? state.call || null : null};
             if (!sameDay && match.exists()) tx.set(doc(db,'clubs',club.id,'workoutHistory',archiveId), {

@@ -1,1 +1,1 @@
-export {default} from './firebase.js?v=20261221-auto';
+export {default} from './firebase.js?v=20261222-fixes';

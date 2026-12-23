@@ -1,4 +1,4 @@
-import api from './api.js?v=20261221-auto';
+import api from './api.js?v=20261222-fixes';
 const club=window.badmintonClub;
 const workspace=document.querySelector('.court-layout, .register-container');
 document.getElementById('adminGateNotice')?.remove();
@@ -53,7 +53,7 @@ try {
             storage.setItem('lastCourtCall',JSON.stringify(data.state.call || null));
             window.clubInitialState=data.state;
             document.querySelectorAll('[data-club-title]').forEach(el=>el.textContent=access.metadata.name + (el.dataset.clubTitle || ''));
-            const script=document.createElement('script');script.src=document.body.classList.contains('court-body')?'court.js?v=20261219-silent-empty-call':'register.js?v=20261221-auto';
+            const script=document.createElement('script');script.src=document.body.classList.contains('court-body')?'court.js?v=20261219-silent-empty-call':'register.js?v=20261222-fixes';
             await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.body.append(script);});
             workspace.hidden=false;workspace.inert=false;status.textContent='서버 최신 데이터 연결 완료';
             if(document.body.classList.contains('court-body')){setupCourtLayout();await setupWorkoutLifecycle();}

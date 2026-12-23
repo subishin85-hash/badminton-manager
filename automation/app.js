@@ -1,9 +1,9 @@
-import transport from './transport.js';
+import transport from './transport.js?v=20261222-fixes';
 const $=id=>document.getElementById(id),Engine=window.AutomationEngine;
-let state=null,actor=transport.getActor(),pending=null,busy=false,online=true,finishId=null,previousGame=null;
+let state=null,actor=transport.getActor(),pending=null,busy=false,online=false,finishId=null,previousGame=null;
 let stopWatch=()=>{},watchGeneration=0;
 const sideSelected=new Set();
-const finishConfirmKey='automationSkipFinishConfirmDate';
+const finishConfirmKey='automationSkipFinishConfirmDate:'+transport.clubId;
 function localDateKey(){const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;}
 function skipFinishConfirmation(){try{return localStorage.getItem(finishConfirmKey)===localDateKey();}catch{return false;}}
 function rememberFinishConfirmation(){try{localStorage.setItem(finishConfirmKey,localDateKey());}catch{message('브라우저에서 설정을 저장할 수 없어 다음 경기에도 확인창이 표시됩니다.');}}
@@ -12,7 +12,11 @@ const admin=()=>actor?.role==='admin';
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function message(text,error=false){$('message').textContent=text;$('message').hidden=!text;$('message').classList.toggle('error',error);}
 function button(text,action,data={},disabled=false){const n=el('button',text);n.type='button';n.dataset.action=action;for(const [k,v]of Object.entries(data))n.dataset[k]=v;n.disabled=disabled||busy||!!pending||!online;return n;}
-function acceptState(next){if(state?.sessionId===next.sessionId&&next.revision<state.revision)return;state=next;draw();}
+function acceptState(next){
+ actor=transport.getActor();
+ if(!next){state=null;for(const id of ['courts','queue','waitingPlayers','restPlayers','history','personalActions'])$(id).replaceChildren();for(const id of ['adminControls','personal','sideSelection','editPanel','manualPanel'])$(id).hidden=true;$('sessionMeta').textContent='오늘 운동 연결을 기다리고 있습니다.';$('connection').textContent='관리자가 오늘 운동의 코트 관리 화면을 열면 자동 연결됩니다.';return;}
+ if(state?.sessionId===next.sessionId&&next.revision<state.revision)return;state=next;draw();
+}
 async function send(type,data={}){
  if(busy||pending){message('이전 요청의 처리를 먼저 확인해주세요.',true);return;}
  if(!online){message('연결이 끊겼습니다. 연결 복구 후 다시 눌러주세요.',true);return;}
@@ -23,10 +27,10 @@ async function executePending(){
  if(!pending||busy)return;busy=true;draw();
  try{
   const response=await transport.command(pending);pending=null;sessionStorage.removeItem('automationPending:'+transport.clubId);acceptState(response.state);
-  message(response.result==='already-finished'?'이미 종료된 경기입니다. 중복 집계하지 않았습니다.':'저장했습니다.');
+  message(response.result==='already-finished'?'이미 종료된 경기입니다. 중복 집계하지 않았습니다.':response.result==='finish-restored'?'종료를 취소하고 배정·횟수를 복구했습니다. 자동 운영은 일시정지했습니다.':'저장했습니다.');
  }catch(error){
   if(error.code && !['unavailable','internal','unknown'].includes(error.code)){pending=null;sessionStorage.removeItem('automationPending:'+transport.clubId);try{acceptState(await transport.getState());}catch{}}
-  message(error.message,true);
+  message(error.code==='aborted'?'다른 기기의 변경 또는 참석 명단을 불러왔습니다. 내용을 확인하고 다시 시도해주세요.':error.message,true);
  }finally{busy=false;draw();}
 }
 function setPlayerGender(n,p){n.dataset.gender=p?.gender==='남'?'male':p?.gender==='여'?'female':'unspecified';return n;}
@@ -34,10 +38,13 @@ function playerSlot(id){const p=state.players.find(p=>p.id===id),n=el('div',unde
 function teams(ids){const field=el('div',undefined,'court-field');for(const team of [ids.slice(0,2),ids.slice(2)]){const t=el('div',undefined,'team');team.forEach(id=>t.append(playerSlot(id)));field.append(t);if(team[0]===ids[0])field.append(el('div','VS','vs'));}return field;}
 function draw(){
  if(!state)return;
+ actor=transport.getActor();drawNavigation();
+ $('participantGate').hidden=actor?.role!=='viewer';$('attendLink').href=new URL('../join.html?club='+encodeURIComponent(transport.clubId),import.meta.url).href;
  const ended=state.status==='ended',blocked=busy||!!pending||!online;
  $('title').textContent=state.name;$('sessionMeta').textContent=`${state.date} · ${state.courts.length}코트 · ${ended?'운동 종료':'운동 진행 중'}`;
  $('identity').textContent=actor?actor.role==='admin'?'관리자':actor.role==='participant'?'참가자':'관람자':'시험 역할 선택 필요';
  for(const id of ['adminControls','manualPanel','editPanel'])$(id).hidden=!admin();
+ drawUndo();drawCountOptions();
  $('resetForm').hidden=!admin() || transport.supportsReset===false;$('operationStatus').textContent=state.notice;
  $('retryPanel').hidden=!pending;$('retryBtn').disabled=busy||!online;
  $('autoStart').disabled=blocked||ended||state.auto;$('pause').disabled=blocked||ended||!state.auto;$('prepare').disabled=blocked||ended||state.auto;
@@ -121,14 +128,14 @@ function drawRoster(ended){
 }
 function drawPersonal(mine,ended){
  $('personal').hidden=actor?.role!=='participant';if(actor?.role!=='participant')return;
- const p=state.players.find(p=>p.id===actor.playerId);$('personalName').textContent=p?.name || '연결된 선수가 현재 명단에 없습니다.';
+ const p=state.players.find(p=>p.id===actor.playerId);$('personalName').textContent=p?.name || '승인된 선수 정보를 반영하고 있습니다.';
  const next=state.queue.findIndex(g=>g.players.includes(actor.playerId));
- $('personalStatus').textContent=ended?'오늘 운동이 종료되었습니다.':mine?`${mine.courtNo}번 코트에서 경기 중${next>=0?' · 다음 '+(next+1)+'순위 준비됨':''}`:p?.rest?'휴식 중':!p?.present?'현재 참석 명단에 없습니다.':next>=0?`다음 경기 ${next+1}순위 · 시작 코트가 정해지면 여기에 표시됩니다.`:'다음 배정을 기다리고 있습니다.';
+ $('personalStatus').textContent=ended?'오늘 운동이 종료되었습니다.':mine?`${mine.courtNo}번 코트에서 경기 중${next>=0?' · 다음 '+(next+1)+'순위 준비됨':''}`:p?.rest?'휴식 중':!p?'오늘 참석 명단 반영을 기다리고 있습니다.':!p.present?'현재 참석 명단에 없습니다.':next>=0?`다음 경기 ${next+1}순위 · 시작 코트가 정해지면 여기에 표시됩니다.`:'다음 배정을 기다리고 있습니다.';
  $('personalActions').replaceChildren();if(mine&&!ended){const b=button('내 경기 종료','finish',{gameId:mine.id});b.classList.add('danger');$('personalActions').append(b);}
  if(online&&mine?.id!==previousGame){$('personalNotice').textContent=mine?`${mine.courtNo}번 코트 경기 차례입니다.`:'';previousGame=mine?.id || null;}
 }
 function drawHistory(){
- $('history').replaceChildren();for(const g of [...state.history].reverse().slice(0,20))$('history').append(el('div',`${g.status==='completed'?'종료':'취소'} · ${g.courtNo?g.courtNo+'번 코트':'대기 경기'} · ${g.players.map(id=>state.players.find(p=>p.id===id)?.name || id).join(', ')} · ${new Date(g.endedAt).toLocaleTimeString('ko-KR')}`,'history-row'));
+ $('history').replaceChildren();for(const g of [...state.history].reverse().slice(0,20))$('history').append(el('div',`${g.status==='completed'?'종료':g.status==='reverted'?'종료 취소':'배정 취소'} · ${g.courtNo?g.courtNo+'번 코트':'대기 경기'} · ${g.players.map(id=>state.players.find(p=>p.id===id)?.name || id).join(', ')} · ${new Date(g.endedAt).toLocaleTimeString('ko-KR')}`,'history-row'));
 }
 document.addEventListener('click',async event=>{
  const b=event.target.closest('button[data-action]');if(!b||b.disabled)return;
@@ -159,23 +166,43 @@ $('playerForm').onsubmit=event=>{event.preventDefault();send('UPSERT_PLAYER',{pl
 $('newPlayer').onclick=()=>{$('playerForm').reset();$('editId').value='';};$('playerSearch').oninput=()=>{if(state)drawRoster(state.status==='ended');};
 $('roleForm').onsubmit=async event=>{event.preventDefault();try{actor=await transport.login($('demoRole').value,$('demoPlayer').value);$('demoDetails').open=false;draw();}catch(e){message(e.message,true);}};
 $('resetForm').onsubmit=async event=>{event.preventDefault();if(!confirm('가상 운동 기록만 새로 만듭니다. 계속할까요?'))return;try{acceptState(await transport.reset(Number($('demoCourts').value),Number($('demoSize').value)));message('가상 운동을 새로 만들었습니다.');}catch(e){message(e.message,true);}};
-function connection(value){online=value;$('connection').textContent=value?'실시간 연결':'연결 끊김 · 마지막 수신 화면';$('connection').classList.toggle('network-down',!value);if(!value){previousGame=null;$('personalNotice').textContent='';}draw();}
+function connection(value){actor=transport.getActor();drawNavigation();online=value;$('connection').textContent=value?'실시간 연결':'연결 확인 중 · 조작이 잠겼습니다.';$('connection').classList.toggle('network-down',!value);if(!value){previousGame=null;$('personalNotice').textContent='';}draw();}
 function restartWatch(){stopWatch();const generation=++watchGeneration;stopWatch=transport.watch(next=>{if(generation===watchGeneration)acceptState(next);},value=>{if(generation===watchGeneration)connection(value);});}
 window.addEventListener('offline',()=>{stopWatch();watchGeneration++;connection(false);});
 window.addEventListener('online',()=>{connection(false);restartWatch();});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){connection(false);restartWatch();}});
 window.addEventListener('pagehide',()=>{stopWatch();watchGeneration++;});
 window.addEventListener('pageshow',event=>{if(event.persisted)restartWatch();});
 try{
  acceptState(await transport.getState());
  const params=new URLSearchParams(location.search);
- if(!transport.production && params.get('screen')==='participant' && state.players.some(p=>p.id===params.get('player')))actor=await transport.login('participant',params.get('player'));
+ if(!transport.production && params.get('screen')==='participant' && state?.players.some(p=>p.id===params.get('player')))actor=await transport.login('participant',params.get('player'));
  else if(!actor)actor=await transport.login('admin');
  draw();restartWatch();
  if(pending)message('처리를 확인하지 못한 이전 요청이 있습니다. 이전 요청 다시 확인을 눌러주세요.',true);
 }catch(error){message(error.message+' 클럽 홈에서 로그인과 오늘 운동을 확인해주세요.',true);}
+ drawNavigation();
 
-const nav=$('clubNavigation');
-for(const [file,label,screen]of [['index.html','클럽 홈'],['register.html','선수 등록'],['automation/index.html','참가자 화면','participant']]){
- if(file==='register.html'&&!admin())continue;
- const a=el('a',label);const u=new URL('../'+file,import.meta.url);u.searchParams.set('club',transport.clubId);if(screen)u.searchParams.set('screen',screen);a.href=u.href;nav.append(a);
+function drawNavigation(){
+ const nav=$('clubNavigation');nav.replaceChildren();
+ for(const [file,label,screen]of [['index.html','클럽 홈'],['register.html','선수 등록'],['automation/index.html','참가자 화면','participant']]){
+  if(file==='register.html'&&!admin())continue;
+  const a=el('a',label),u=new URL('../'+file,import.meta.url);u.searchParams.set('club',transport.clubId);if(screen)u.searchParams.set('screen',screen);a.href=u.href;nav.append(a);
+ }
+ if(skipFinishConfirmation()){const reset=el('button','경기 종료 확인 다시 켜기');reset.onclick=()=>{try{localStorage.removeItem(finishConfirmKey);}catch{}drawNavigation();message('다음 경기부터 종료 확인창을 표시합니다.');};nav.append(reset);}
 }
+function drawUndo(){const undo=state?.undoFinish;$('undoFinish').hidden=!admin()||!undo||Date.now()>undo.expiresAt;$('undoFinish').disabled=busy||!!pending||!online;}
+function drawCountOptions(){
+ const select=$('countPlayer'),selected=select.value;
+ for(const n of $('countCorrectionForm').elements)n.disabled=busy||!!pending||!online;
+ if(select.matches(':focus')||$('countCorrectionForm').contains(document.activeElement))return;
+ select.replaceChildren();for(const p of state.players){const option=el('option',`${p.name} · ${p.gamesPlayed}경기`);option.value=p.id;select.append(option);}if(state.players.some(p=>p.id===selected))select.value=selected;
+ const p=state.players.find(p=>p.id===select.value);$('correctCount').value=p?.gamesPlayed||0;
+ for(const n of $('countCorrectionForm').elements)n.disabled=busy||!!pending||!online;
+}
+$('countPlayer').onchange=()=>{$('correctCount').value=state.players.find(p=>p.id===$('countPlayer').value)?.gamesPlayed||0;};
+$('countCorrectionForm').onsubmit=async event=>{event.preventDefault();await send('ADJUST_COUNT',{playerId:$('countPlayer').value,count:Number($('correctCount').value),reason:$('countReason').value.trim()});};
+let undoGameId=null;
+$('undoFinish').onclick=()=>{undoGameId=state.undoFinish?.gameId;$('undoDialog').showModal();};
+$('undoForm').onsubmit=event=>{if(event.submitter?.value==='restore'){event.preventDefault();$('undoDialog').close();send('UNDO_FINISH',{gameId:undoGameId});}};
+setInterval(()=>{if(state)drawUndo();},5000);

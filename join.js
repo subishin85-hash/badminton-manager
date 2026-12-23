@@ -1,4 +1,4 @@
-import api from './api.js?v=20261221-auto';
+import api from './api.js?v=20261222-fixes';
 const club=window.badmintonClub,$=id=>document.getElementById(id);
 $('joinViewLink').href=club.url('view.html');$('joinViewLink').textContent='내 경기 확인 / 경기 종료';$('joinHomeLink').href=club.url('index.html');
 for(const [id,values] of [['joinAge',BadmintonAttendance.ages],['joinGrade',BadmintonAttendance.grades]]){
