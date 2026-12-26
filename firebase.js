@@ -161,7 +161,7 @@ async function openWorkout(name, date, courtCount = 4, options = {}) {
                 workout: previous, state, archivedAt:serverTimestamp()
             });
             // Reuse today's ID so self applications, approvals and closed signup state survive starting play.
-            tx.set(workoutRef,{id:sameDay?previous.id:id,name,date,courtCount,registrationOpen:sameDay?previous.registrationOpen:true,revision:expectedWorkout+1,updatedAt:serverTimestamp()});
+            tx.set(workoutRef,{id:sameDay?previous.id:id,name,date,courtCount,ended:false,registrationOpen:sameDay?previous.registrationOpen:true,revision:expectedWorkout+1,updatedAt:serverTimestamp()});
             tx.set(stateRef,{...next,revision:expected+1,savedAt:new Date().toISOString(),updatedAt:serverTimestamp()});
             return next;
         });
