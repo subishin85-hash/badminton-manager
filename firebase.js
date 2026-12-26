@@ -148,8 +148,7 @@ async function openWorkout(name, date, courtCount = 4, options = {}) {
             const previous = current.exists() ? current.data() : null;
             const state = match.exists() ? match.data() : {players:[],activeCourts:{}};
             if ((previous?.revision || 0) !== expectedWorkout || (match.exists()?state.revision:0) !== expected) throw new Error('CONFLICT');
-            const sameDay = previous?.date === date;
-            if(sameDay && previous.ended)throw inputError('종료된 운동입니다. 코트 관리에서 운동 다시 열기를 누르거나 다른 날짜를 선택해주세요.');
+            const sameDay = previous?.date === date && !previous?.ended;
             if(sameDay && state.players.some(player=>{
                 const area=String(player.assignedTo || '').match(/^(?:current|next)Court(\d+)[AB]$/);
                 return area && Number(area[1])>courtCount;
